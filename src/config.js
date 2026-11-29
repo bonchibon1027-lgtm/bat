@@ -59,22 +59,55 @@ export const CONFIG = {
     dirtLift: 0.01,
   },
   mound: { radius: 2.7, height: 0.25, z: -18.44 },
+  // 人体モデルの寸法（メートル）。投手・打者で共通
+  body: {
+    hipY: 0.97, hipW: 0.095, thigh: 0.44, shin: 0.44, foot: 0.27,
+    spine: 0.1, torso: 0.4, shoulderW: 0.19, neck: 0.1, headR: 0.112,
+    upperArm: 0.29, foreArm: 0.26, hand: 0.05,
+  },
+  render: { exposure: 1.05, shadowSize: 1.3, shadowOpacity: 0.45, poseSmooth: 12 },
   batter: {
-    pos: [-0.7, 0, 0.3], opacity: 0.9,
-    skin: '#F2C9A0', helmet: '#1E3A8A', pants: '#EEEEEE', shoes: '#111111',
-    bat: '#C8A165', jersey: '#B71C1C',
-    // スイング：角度（rad）。from = 構え（後ろ）、through = ミートの位置、to = 振り抜き
-    swing: { sec: 0.4, contact: 0.5, from: 1.5708, through: 3.1416, to: 4.7124 },
+    pos: [-0.78, 0, 0.12],
+    rotY: 1.5708, // 本塁（+x）を向く。左肩が投手側
+    opacity: 1,
+    number: '51',
+    colors: {
+      jersey: '#B71C1C', pants: '#F4F4F4', socks: '#B71C1C', shoes: '#111111', belt: '#1A1A1A',
+      helmet: '#B71C1C', skin: '#E3B48C', gloves: '#F5F5F5', bat: '#C89B5E', number: '#FFFFFF', trim: '#FFFFFF',
+    },
+    stance: { legSpread: 0.3, hipBend: -0.32, kneeBend: 0.6, crouch: 0.07, lookAtPitcher: 1.35 },
+    // スイング（打者のローカル座標：前 = +z で本塁、+x が投手側、−x が捕手側）
+    // 0: 構え / 1: ミート / 2: 振り抜き。hands は両手の握り、bat はバットの向き
+    swing: {
+      sec: 0.42, contact: 0.5,
+      hands: [[-0.17, 1.4, 0.1], [0.08, 1.0, 0.42], [0.24, 1.42, 0.06]],
+      bat: [[-0.35, 0.85, -0.38], [0.25, 0.04, 1.0], [-0.55, 0.35, -0.75]],
+      pelvisYaw: [0, 0.8, 1.25],
+      chestYaw: [-0.28, 0.35, 0.75],
+    },
   },
   pitcher: {
     pos: [0, 0.25, -18.44],
-    color: { uniform: '#1E3A8A', cap: '#111111', skin: '#F2C9A0', pants: '#E5E7EB' },
-    body: { radius: 0.18, length: 0.5, y: 1.2 },
-    head: { radius: 0.12, y: 1.8, capScale: 1.08 },
-    leg: { radius: 0.08, length: 0.55, x: 0.12, y: 0.75 },
-    arm: { radius: 0.06, length: 0.6, x: 0.22, y: 1.45 },
-    // 腕の角度は企画書どおり（後ろ −2.6、振り抜き +1.2）。three.js の回転では符号を反転して使う
-    motion: { legLift: -1.2, armBack: -2.6, armRelease: 1.2, releaseSec: 0.2 },
+    rotY: -1.5708, // セットでは横向き（左肩が本塁）
+    number: '18',
+    colors: {
+      jersey: '#1E3A8A', pants: '#E5E7EB', socks: '#1E3A8A', shoes: '#111111', belt: '#111111',
+      cap: '#1E3A8A', skin: '#E3B48C', glove: '#8B5A2B', number: '#FFFFFF', trim: '#FFFFFF',
+    },
+    // 投球フォームのキーフレーム（投手のローカル座標：前 = +z、本塁 = +x）
+    // 投げる腕は肩の z 回転：構え → 後ろ −2.6 → 真上を通って振り抜き +1.2（= −5.08、1 周ずらして同じ向き）
+    // split：ワインドアップ中の切り替え（足上げ〜0.45、テイクバック〜0.75、リリース〜1.0）
+    motion: {
+      releaseSec: 0.22,
+      split: [0.45, 0.75],
+      keys: {
+        SET: { drop: 0, headYaw: 1.25, hipLz: 0.1, hipRz: -0.1, kneeL: 0.08, kneeR: 0.08, shLx: -0.4, shLz: -0.5, elL: -1.95, shRx: -0.4, shRz: 0.5, elRx: -1.95 },
+        LIFT: { drop: 0, headYaw: 1.25, hipLx: -1.45, kneeL: 1.75, ankleL: 0.5, hipRz: -0.1, kneeR: 0.18, spineZ: 0.15, shLx: -0.4, shLz: -0.5, elL: -1.95, shRx: -0.4, shRz: 0.5, elRx: -1.95 },
+        BACK: { drop: 0.04, headYaw: 1.25, pelvisYaw: 0.1, hipLx: -0.75, kneeL: 1.0, hipLz: 0.5, hipRz: -0.15, kneeR: 0.35, spineZ: 0.1, shLx: -0.1, shLz: 1.35, elL: -0.5, shRx: 0, shRz: -2.6, elRz: -1.5 },
+        REL: { drop: 0.1, headYaw: 0.41, pelvisYaw: 0.42, chestYaw: 0.42, hipLx: -0.15, kneeL: 0.35, hipLz: 0.95, hipRx: 0.15, hipRz: -0.3, kneeR: 0.55, spineZ: -0.25, shLx: -0.15, shLz: 0.8, elL: -1.2, shRx: -0.15, shRz: -3.64, elRz: -0.75 },
+        FINISH: { drop: 0.1, headYaw: -0.05, pelvisYaw: 0.6, chestYaw: 0.7, hipLx: -0.1, kneeL: 0.35, hipLz: 0.95, hipRx: 0.3, hipRz: -0.5, kneeR: 0.9, spineZ: -0.5, shLx: -0.2, shLz: 0.3, elL: -1.8, shRx: -0.3, shRz: -5.08, elRz: 0 },
+      },
+    },
   },
   ball: { color: '#FFFFFF' },
   // ホームランの特殊演出
@@ -115,7 +148,7 @@ export const CONFIG = {
     },
     cage: {
       label: 'バッセン', sky: ['#1A1D26', '#2D3340'], ground: '#4A4F59', mat: '#2E7D32',
-      net: '#FFFFFF', pole: '#B0BEC5', wall: '#E0E0E0', light: '#FFF8E1',
+      net: '#2E4A3A', pole: '#B0BEC5', wall: '#D9D9D9', light: '#FFF8E1',
     },
     river: {
       label: '河原', sky: ['#4A9BE0', '#E3F5FF'], grass: '#7CB342', bank: '#AED581', water: '#29B6F6',

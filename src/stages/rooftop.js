@@ -39,6 +39,10 @@ export function buildRooftop(c) {
       m.material.map.repeat.set(Math.max(1, Math.round(w / 6)), Math.max(1, Math.round(h / 10)));
       m.position.set(x, h / 2, r.z);
       root.add(m);
+      // ビルの上：屋上の縁・塔屋・アンテナ
+      box(root, w + 0.6, 0.8, w * 0.9 + 0.6, '#263238', x, h + 0.4, r.z);
+      if (i % 3 === 0) box(root, w * 0.35, 3.2, w * 0.3, '#37474F', x - w * 0.15, h + 1.6, r.z);
+      if (i % 4 === 1) cyl(root, 0.12, 0.12, 7, '#90A4AE', x + w * 0.25, h + 3.5, r.z, 6);
     }
   });
 

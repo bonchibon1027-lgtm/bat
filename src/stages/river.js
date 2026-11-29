@@ -1,6 +1,7 @@
 // 河原：川の流れ（波が動く）・石の河原・橋・遠くの山・草と葦
 import * as THREE from 'three';
 import { mat, box, cyl, ball, plane, skyDome, cloud, tree, addPitchingBase } from './common.js';
+import { createRng } from '../rng.js';
 
 export function buildRiver(c) {
   const root = new THREE.Group();
@@ -9,10 +10,22 @@ export function buildRiver(c) {
   cloud(root, 60, 85, -260, 2.8);
   cloud(root, 170, 60, -200, 1.8);
 
-  // 遠くの山（重ねた円錐）
-  [[-160, -260, 120, 70], [-30, -280, 150, 90], [120, -270, 130, 80], [240, -250, 110, 60]].forEach(([x, z, r, h]) => {
-    cyl(root, 0, r, h, c.mountain, x, h / 2, z, 6);
-  });
+  // 遠くの山：尾根に凹凸をつけた山並みを 2 列（奥ほど青く霞ませる。霧は使わない）
+  const ridge = (z, base, color, peaks, seed) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-320, 0);
+    for (let i = 0; i <= 64; i++) {
+      const x = -320 + (i / 64) * 640;
+      const y = base + Math.sin(i * 0.37 + seed) * peaks * 0.5 + Math.sin(i * 0.11 + seed * 2) * peaks + Math.abs(Math.sin(i * 0.9 + seed)) * peaks * 0.25;
+      shape.lineTo(x, Math.max(4, y));
+    }
+    shape.lineTo(320, 0);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
+    m.position.set(0, 0, z);
+    root.add(m);
+  };
+  ridge(-300, 55, '#9DB7C9', 30, 1.3);
+  ridge(-240, 30, c.mountain, 20, 4.1);
 
   // 河原の草地（手前）と、川の向こう岸
   plane(root, 260, 110, c.grass, 0, 0, -10);
@@ -26,21 +39,19 @@ export function buildRiver(c) {
   root.add(water);
   const basePos = waterGeo.attributes.position.array.slice();
 
-  // 川底の石（川のふち）
+  // 石（毎回同じ配置になるようシード付き乱数）。投手の後ろと画面手前の中央は空ける
+  const rnd = createRng(7);
   for (let i = 0; i < 60; i++) {
-    const x = -120 + Math.random() * 240;
-    const z = -26 + Math.random() * 10;
-    const s = 0.4 + Math.random() * 1.2;
-    const st = ball(root, s, c.stone, x, s * 0.3, z);
-    st.scale.set(1.2, 0.6, 1);
+    const x = (rnd() < 0.5 ? -1 : 1) * (9 + rnd() * 110);
+    const z = -27 + rnd() * 8;
+    const sz = 0.35 + rnd() * 0.55;
+    ball(root, sz, c.stone, x, sz * 0.3, z).scale.set(1.2, 0.6, 1);
   }
-  // 手前の河原の石（ばら撒き）
-  for (let i = 0; i < 90; i++) {
-    const x = -40 + Math.random() * 80;
-    const z = -8 + Math.random() * 14;
-    const s = 0.15 + Math.random() * 0.25;
-    const st = ball(root, s, c.stone, x, s * 0.4, z);
-    st.scale.set(1, 0.6, 1.2);
+  for (let i = 0; i < 80; i++) {
+    const x = (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 36);
+    const z = -12 + rnd() * 10;
+    const sz = 0.08 + rnd() * 0.16;
+    ball(root, sz, c.stone, x, sz * 0.4, z).scale.set(1, 0.6, 1.2);
   }
 
   // 橋（川を横切る）
@@ -51,16 +62,23 @@ export function buildRiver(c) {
   }
   box(root, 280, 0.25, 0.4, c.bridge, 0, 8.7, -83.8);
   box(root, 280, 0.25, 0.4, c.bridge, 0, 8.7, -76.2);
-  [-120, -60, 0, 60, 120].forEach((x) => cyl(root, 0.9, 1.2, 6.5, '#78909C', x, 3.25, -80, 10));
+  [-150, -90, -30, 30, 90, 150].forEach((x) => cyl(root, 0.9, 1.2, 6.5, '#78909C', x, 3.25, -80, 10));
 
   // 木・葦
   [[-70, -18, 1.4], [70, -22, 1.6], [-120, -40, 1.2], [130, -36, 1.3], [-160, -150, 2], [150, -160, 2.1]].forEach(([x, z, s]) => {
     tree(root, x, z, s, '#5D4037', '#558B2F');
   });
-  for (let i = 0; i < 40; i++) {
-    const x = -90 + Math.random() * 180;
-    const z = -20 + Math.random() * 6;
-    cyl(root, 0.02, 0.04, 1.6 + Math.random() * 0.8, c.reed, x, 0.8, z, 4);
+  // 葦の茂み（細い葉を束ねて、先に穂をつける）。投手の後ろ（中央）は空けておく
+  for (let i = 0; i < 26; i++) {
+    const side = i % 2 ? 1 : -1;
+    const cx = side * (8 + Math.random() * 70);
+    const cz = -19 - Math.random() * 6;
+    for (let j = 0; j < 7; j++) {
+      const h = 1.4 + Math.random() * 1.0;
+      const blade = cyl(root, 0.005, 0.035, h, c.reed, cx + (Math.random() - 0.5) * 1.2, h / 2, cz + (Math.random() - 0.5) * 1.2, 4);
+      blade.rotation.set((Math.random() - 0.5) * 0.35, 0, (Math.random() - 0.5) * 0.35);
+      if (j % 2 === 0) ball(blade, 0.07, '#C8B27A', 0, h / 2, 0).scale.set(0.6, 2.2, 0.6);
+    }
   }
 
   // 河原の地面に広がる乾いた土

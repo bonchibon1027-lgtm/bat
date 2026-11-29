@@ -41,7 +41,7 @@ export function skyDome(parent, top, bottom, radius = 400) {
     colors.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false }));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }));
   m.renderOrder = -1;
   parent.add(m);
   return m;
@@ -58,27 +58,47 @@ export function canvasTexture(w, h, draw) {
   return t;
 }
 
-// 木：幹＋葉の塊 3 つ
+// 木：先細りの幹と枝、角ばった葉の塊を色の濃淡をつけて重ねる
+const CANOPY = [[0, 4.3, 0, 1.6], [1.1, 3.7, 0.3, 1.2], [-1.0, 3.8, -0.2, 1.25], [0.2, 3.6, 1.0, 1.1], [-0.3, 3.7, -1.0, 1.1], [0.4, 5.1, 0.2, 1.1], [-0.7, 4.8, 0.6, 0.9]];
 export function tree(parent, x, z, scale, trunk, leaf) {
   const g = new THREE.Group();
-  cyl(g, 0.25 * scale, 0.35 * scale, 3 * scale, trunk, 0, 1.5 * scale, 0, 8);
-  ball(g, 1.6 * scale, leaf, 0, 3.6 * scale, 0);
-  ball(g, 1.2 * scale, leaf, 0.9 * scale, 3.0 * scale, 0.4 * scale);
-  ball(g, 1.1 * scale, leaf, -0.8 * scale, 3.2 * scale, -0.3 * scale);
+  const bark = mat(trunk);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * scale, 0.32 * scale, 3.4 * scale, 9), bark);
+  t.position.y = 1.7 * scale;
+  t.rotation.z = 0.05;
+  g.add(t);
+  [[0.45, 2.7, -0.9], [-0.4, 3.0, 0.8]].forEach(([bx, by, rz]) => {
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * scale, 0.11 * scale, 1.5 * scale, 6), bark);
+    br.position.set(bx * scale, by * scale, 0);
+    br.rotation.z = rz;
+    g.add(br);
+  });
+  const base = new THREE.Color(leaf);
+  CANOPY.forEach(([bx, by, bz, r], i) => {
+    const c = base.clone().offsetHSL(0.01 * ((i % 3) - 1), 0, 0.06 * ((i % 3) - 1));
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r * scale, 1), new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    m.position.set(bx * scale, by * scale, bz * scale);
+    m.rotation.set(i * 0.7, i * 1.3, 0);
+    g.add(m);
+  });
   g.position.set(x, 0, z);
+  g.rotation.y = (x * 13 + z * 7) % (Math.PI * 2);
   parent.add(g);
   return g;
 }
 
-// 雲：白い球を寄せた塊
+// 雲：大小のふくらみを横長に寄せ、底を平らにつぶす
+const PUFFS = [[0, 0.2, 1.0], [1.3, 0, 0.8], [-1.3, -0.05, 0.85], [0.6, 0.55, 0.7], [-0.6, 0.45, 0.75], [2.3, -0.2, 0.55], [-2.3, -0.2, 0.6], [0.2, -0.25, 0.9]];
 export function cloud(parent, x, y, z, scale = 1) {
   const g = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: '#FFFFFF', fog: false });
-  [[0, 0, 1], [1.4, -0.2, 0.8], [-1.3, -0.3, 0.9]].forEach(([dx, dy, r]) => {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(r * scale * 3, 12, 8), m);
-    s.position.set(dx * scale * 3, dy * scale * 3, 0);
+  const m = new THREE.MeshBasicMaterial({ color: '#FFFFFF', fog: false, toneMapped: false });
+  const shade = new THREE.MeshBasicMaterial({ color: '#E3ECF5', fog: false, toneMapped: false });
+  PUFFS.forEach(([dx, dy, r], i) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r * scale * 3, 14, 10), dy < 0 ? shade : m);
+    s.position.set(dx * scale * 3, dy * scale * 3, (i % 3 - 1) * scale);
     g.add(s);
   });
+  g.scale.y = 0.62;
   g.position.set(x, y, z);
   parent.add(g);
   return g;

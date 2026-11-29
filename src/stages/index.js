@@ -27,6 +27,8 @@ export function createStageManager(scene) {
     }
     current = BUILDERS[next](CONFIG.stages[next]);
     scene.add(current.root);
+    // 霧の色を空の地平線の色にそろえる（遠くが自然に溶け込む）
+    if (scene.fog) scene.fog.color.set(CONFIG.stages[next].sky[1]);
     key = next;
   }
 

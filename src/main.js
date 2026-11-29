@@ -18,7 +18,8 @@ import { loadAllHighscores, saveHighscore } from './highscore.js';
 const T = CONFIG.time;
 const HR = CONFIG.homeRun;
 const now = () => performance.now() / T.msPerSec;
-const debug = new URLSearchParams(location.search).get('debug') === '1';
+const params = new URLSearchParams(location.search);
+const debug = params.get('debug') === '1';
 const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL'];
 const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
 const assetUrl = (key, file) => window.__ASSETS__?.[key] ?? `${import.meta.env.BASE_URL}${file}`;
@@ -134,14 +135,14 @@ function frame() {
   if (g) {
     g.update(t);
     const v = g.view();
-    pitcher.pose(v.state, poseProgress(v));
+    pitcher.pose(v.state, poseProgress(v), dt);
     if (v.state === 'SET') { ball.hide(); batter.reset(); }
     if (v.state === 'PITCH' && curPitch) ball.setPos(ballPos(curPitch, v.t));
     hud.render(v, { fps });
   } else {
-    pitcher.pose('SET', 0);
+    pitcher.pose('SET', 0, dt);
   }
-  batter.update(t);
+  batter.update(t, dt);
 
   // 花火の打ち上げ
   bursts = bursts.filter((b) => {
@@ -163,7 +164,16 @@ function frame() {
 }
 
 // ?debug=1 のときだけ、ホームラン演出を外から呼べるようにする（確認用）
-if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }) };
+if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: (delay = 0.3) => batter.swingAt(now() + delay), resetSwing: () => batter.reset(), info: () => sc.info() };
+
+// ?cam=pitcher / batter / side：人物を近くから見る確認用のカメラ
+const CAMS = {
+  pitcher: [[3.2, 1.9, -15.2], [0, 1.3, -18.4]],
+  batter: [[1.4, 1.5, 2.6], [-0.7, 1.1, 0.1]],
+  side: [[-4.2, 1.4, -0.8], [-0.6, 1.0, 0]],
+  field: [[0, 38, 30], [0, 0, -70]],
+};
+if (CAMS[params.get('cam')]) sc.setOverride(...CAMS[params.get('cam')]);
 
 window.addEventListener('resize', () => { sc.resize(); hud.layout(); });
 sc.resize();

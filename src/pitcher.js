@@ -1,71 +1,101 @@
-// 投手モデルとモーション（three の標準ジオメトリだけで作る）
+// 投手：人体モデルに帽子・グラブ・ボールを付け、キーフレームで投球フォームを動かす
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { createHumanoid, std, applyPose, blendPose, easeInOut, clamp01, smoothK } from './humanoid.js';
 
 const P = CONFIG.pitcher;
 const M = P.motion;
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-const lerp = (a, b, k) => a + (b - a) * k;
-const mat = (c) => new THREE.MeshStandardMaterial({ color: c });
+const K = M.keys;
+const R = CONFIG.body.headR;
 
-// 肩・股関節を支点にした部品。ぶら下がるメッシュは支点の下に置く
-function limb(parent, x, y, r, len, color) {
-  const pivot = new THREE.Group();
-  pivot.position.set(x, y, 0);
-  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), mat(color));
-  mesh.position.y = -len / 2;
-  pivot.add(mesh);
-  parent.add(pivot);
-  return pivot;
+// 野球帽：丸い頭頂・前のつば・てっぺんのボタン
+function addCap(head, color) {
+  const mat = std(color, 0.6);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(R * 1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), mat);
+  crown.position.y = R * 0.08;
+  head.add(crown);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, R * 0.95, R * 0.1, 28, 1, false, -Math.PI / 2, Math.PI), mat);
+  brim.scale.z = 1.25;
+  brim.position.set(0, R * 0.1, R * 0.5);
+  brim.rotation.x = 0.12;
+  head.add(brim);
+  const button = new THREE.Mesh(new THREE.SphereGeometry(R * 0.1, 10, 8), mat);
+  button.position.y = R * 1.15;
+  head.add(button);
+  // 帽子の正面のマーク
+  const mark = new THREE.Mesh(new THREE.CircleGeometry(R * 0.28, 20), std('#FFFFFF', 0.5));
+  mark.position.set(0, R * 0.42, R * 1.0);
+  mark.rotation.x = -0.35;
+  head.add(mark);
+}
+
+// グラブ：手のひら・ポケット・親指・指の束
+function addGlove(wrist, color) {
+  const g = new THREE.Group();
+  g.position.y = -0.09;
+  const leather = std(color, 0.75);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), leather);
+  palm.scale.set(0.075, 0.11, 0.045);
+  g.add(palm);
+  const pocket = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), std('#A0703F', 0.8));
+  pocket.scale.set(0.055, 0.075, 0.02);
+  pocket.position.z = 0.03;
+  g.add(pocket);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.08, 4, 8), leather);
+  thumb.position.set(0.065, 0.0, 0.01);
+  thumb.rotation.z = -0.5;
+  g.add(thumb);
+  [-0.04, -0.013, 0.013, 0.04].forEach((x, i) => {
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.08 + (i === 1 || i === 2 ? 0.015 : 0), 4, 8), leather);
+    f.position.set(x, -0.12, 0);
+    g.add(f);
+  });
+  // ひもの縁取り
+  const lace = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.006, 6, 24), std('#5A3A1A', 0.9));
+  lace.scale.y = 1.45;
+  g.add(lace);
+  wrist.add(g);
 }
 
 export function createPitcher(scene) {
-  const root = new THREE.Group();
-  root.position.set(...P.pos);
-  scene.add(root);
+  const h = createHumanoid({ colors: P.colors, number: P.number });
+  h.root.position.set(...P.pos);
+  h.root.rotation.y = P.rotY;
+  scene.add(h.root);
 
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(P.body.radius, P.body.length, 4, 12),
-    mat(P.color.uniform),
-  );
-  body.position.y = P.body.y;
-  root.add(body);
+  addCap(h.head, P.colors.cap);
+  addGlove(h.wristL, P.colors.glove);
+  h.handL.visible = false;
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(P.head.radius, 20, 14), mat(P.color.skin));
-  head.position.y = P.head.y;
-  const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(P.head.radius * P.head.capScale, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    mat(P.color.cap),
-  );
-  cap.position.y = P.head.y;
-  root.add(head, cap);
+  // 手の中のボール（リリースで 3D の球に切り替わる）
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(CONFIG.field.ballRadius * 0.46, 14, 10), std('#FFFFFF', 0.4));
+  ball.position.set(0, -0.085, 0.025);
+  h.wristR.add(ball);
 
-  // 左脚（+x）は振り上げ、右脚（−x）は軸足
-  const leftLeg = limb(root, P.leg.x, P.leg.y, P.leg.radius, P.leg.length, P.color.pants);
-  limb(root, -P.leg.x, P.leg.y, P.leg.radius, P.leg.length, P.color.pants);
-  // 投げる腕は右（−x）
-  const arm = limb(root, -P.arm.x, P.arm.y, P.arm.radius, P.arm.length, P.color.uniform);
+  const [s0, s1] = M.split;
 
-  // 腕の角度 θ（企画書の向き）→ three.js の回転は −θ
-  const setArm = (theta) => { arm.rotation.x = -theta; };
-
-  // phase: 'SET' | 'WINDUP' | 'PITCH' | 'HIT' | 'END' ／ progress: 0〜1
-  function pose(phase, progress = 0) {
-    const p = clamp01(progress);
-    if (phase === 'WINDUP') {
-      const e = ease(p);
-      leftLeg.rotation.x = M.legLift * e;
-      setArm(lerp(0, M.armBack, e));
-    } else if (phase === 'PITCH' || phase === 'HIT' || phase === 'END') {
-      const e = phase === 'PITCH' ? ease(p) : 1;
-      leftLeg.rotation.x = M.legLift * (1 - e);
-      setArm(lerp(M.armBack, M.armRelease, e));
-    } else {
-      leftLeg.rotation.x = 0;
-      setArm(0);
-    }
+  // ワインドアップ中の姿勢（p: 0〜1）
+  function windup(p) {
+    if (p < s0) return blendPose(K.SET, K.LIFT, easeInOut(p / s0));
+    if (p < s1) return blendPose(K.LIFT, K.BACK, easeInOut((p - s0) / (s1 - s0)));
+    return blendPose(K.BACK, K.REL, easeInOut((p - s1) / (1 - s1)));
   }
 
+  // phase: 'SET' | 'WINDUP' | 'PITCH' | 'HIT' | 'END' ／ progress: 0〜1 ／ dt: 前フレームからの秒
+  function pose(phase, progress = 0, dt = 0) {
+    const p = clamp01(progress);
+    if (phase === 'WINDUP') {
+      applyPose(h, windup(p), 1, true);
+    } else if (phase === 'PITCH') {
+      applyPose(h, blendPose(K.REL, K.FINISH, easeInOut(p)), 1, true);
+    } else if (phase === 'HIT' || phase === 'END') {
+      applyPose(h, K.FINISH, smoothK(dt), true);
+    } else {
+      applyPose(h, K.SET, smoothK(dt), true);
+    }
+    ball.visible = phase === 'SET' || phase === 'WINDUP';
+  }
+
+  applyPose(h, K.SET, 1, true);
   return { pose, releaseSec: M.releaseSec };
 }
