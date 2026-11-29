@@ -1,0 +1,92 @@
+// 投球の生成と軌道（純粋関数。DOM と three は使わない）
+import { CONFIG } from './config.js';
+
+const W = CONFIG.window;
+const F = CONFIG.field;
+const I = CONFIG.icon;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// 窓の 9 マスからランダムに 1 つ選ぶ（直前と同じマスは選ばない）
+function pickCell(prevCell, rng) {
+  const cells = [];
+  for (let row = 0; row < W.cells; row++) {
+    for (let col = 0; col < W.cells; col++) {
+      if (prevCell && prevCell.col === col && prevCell.row === row) continue;
+      cells.push({ col, row });
+    }
+  }
+  return cells[Math.floor(rng() * cells.length)];
+}
+
+// 飛行時間 T（秒）。10球モードはレベル、エンドレスは球数で決まる
+export function flightTime(index, mode) {
+  if (mode.pitches == null) {
+    return Math.max(mode.flightMin, mode.flightStart - mode.flightStep * (index - 1));
+  }
+  const table = mode.flightTimeByLevel;
+  const level = Math.min(table.length - 1, Math.floor((index - 1) / 2));
+  return table[level];
+}
+
+// mode は CONFIG.modes のキー（'easy' など）
+export function createPitch(index, prevCell, rng, mode) {
+  const m = CONFIG.modes[mode];
+  const cell = pickCell(prevCell, rng);
+  const jitter = CONFIG.targetJitter;
+  const target = {
+    x: (2 * cell.col + 1) / 2 + (rng() * 2 - 1) * jitter,
+    y: (2 * cell.row + 1) / 2 + (rng() * 2 - 1) * jitter,
+  };
+  const T = flightTime(index, m);
+  const sd = CONFIG.speedDisplay;
+  return {
+    index,
+    cell,
+    target,
+    T,
+    type: 'straight', // 変化球はフェーズ5で追加する
+    speedKmh: Math.round(sd.base + (sd.refFlight - T) * sd.perSec),
+  };
+}
+
+// 球を放ってから t 秒後、アイコンが窓のどこにあるか（窓座標）
+export function iconPos(pitch, t) {
+  const type = CONFIG.pitchTypes[pitch.type];
+  const s = clamp(t / pitch.T, 0, 1);
+  const f = 1 - Math.pow(s, type.k);
+  return {
+    x: pitch.target.x + type.offset[0] * f,
+    y: pitch.target.y + type.offset[1] * f,
+  };
+}
+
+// 輪の半径。t = T で球と同じ大きさ、以後は同じ式で縮み続ける（下限あり）
+export function ringRadius(t, T) {
+  const r = I.radius + (I.ringStart - I.radius) * (1 - t / T);
+  return Math.max(I.ringMin, r);
+}
+
+// 窓座標 → 3D のホームプレート上の点（メートル）
+export function windowToWorld(x, y) {
+  const mid = W.cells / 2;
+  return {
+    x: ((x - mid) / W.cells) * F.zoneWidth,
+    y: F.zoneBottom + (y / W.cells) * F.zoneHeight,
+    z: 0,
+  };
+}
+
+// 3D の球の位置。リリース点から着弾点への直線補間に、アイコンとの差（変化球の分）を足す
+export function ballPos(pitch, t) {
+  const [rx, ry, rz] = F.releasePoint;
+  const release = { x: rx, y: ry, z: rz };
+  const s = clamp(t / pitch.T, 0, 1);
+  const end = windowToWorld(pitch.target.x, pitch.target.y);
+  const ip = iconPos(pitch, t);
+  const icon = windowToWorld(ip.x, ip.y);
+  return {
+    x: release.x + (end.x - release.x) * s + (icon.x - end.x),
+    y: release.y + (end.y - release.y) * s + (icon.y - end.y),
+    z: release.z + (end.z - release.z) * s,
+  };
+}

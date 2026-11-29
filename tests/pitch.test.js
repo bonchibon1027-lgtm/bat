@@ -1,0 +1,106 @@
+import { describe, it, expect } from 'vitest';
+import { CONFIG } from '../src/config.js';
+import { createRng } from '../src/rng.js';
+import { createPitch, flightTime, iconPos, ringRadius, windowToWorld, ballPos } from '../src/pitch.js';
+
+describe('rng', () => {
+  it('same seed gives the same sequence', () => {
+    const a = createRng(42);
+    const b = createRng(42);
+    for (let i = 0; i < 100; i++) expect(a()).toBe(b());
+  });
+  it('values are in [0, 1)', () => {
+    const r = createRng(7);
+    for (let i = 0; i < 1000; i++) {
+      const v = r();
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThan(1);
+    }
+  });
+});
+
+describe('flight time by level (normal)', () => {
+  const normal = CONFIG.modes.normal;
+  it.each([
+    [1, 1.00], [2, 1.00], [3, 0.90], [4, 0.90], [5, 0.80],
+    [6, 0.80], [7, 0.70], [8, 0.70], [9, 0.60], [10, 0.60],
+  ])('ball %i -> T %s', (index, T) => {
+    expect(flightTime(index, normal)).toBe(T);
+  });
+});
+
+describe('endless flight time', () => {
+  const endless = CONFIG.modes.endless;
+  it('starts at 1.00, drops 0.02 per pitch, stops at 0.50', () => {
+    expect(flightTime(1, endless)).toBe(1.0);
+    expect(flightTime(2, endless)).toBeCloseTo(0.98, 9);
+    expect(flightTime(26, endless)).toBeCloseTo(0.5, 9);
+    expect(flightTime(60, endless)).toBe(0.5);
+  });
+});
+
+describe('createPitch', () => {
+  it('never uses the same cell twice in a row', () => {
+    const rng = createRng(1);
+    let prev = null;
+    for (let i = 1; i <= 500; i++) {
+      const p = createPitch(i, prev, rng, 'normal');
+      if (prev) expect(p.cell).not.toEqual(prev);
+      prev = p.cell;
+    }
+  });
+  it('target stays within the cell plus jitter', () => {
+    const rng = createRng(3);
+    for (let i = 1; i <= 200; i++) {
+      const p = createPitch(i, null, rng, 'hard');
+      const j = CONFIG.targetJitter;
+      expect(Math.abs(p.target.x - (p.cell.col + 0.5))).toBeLessThanOrEqual(j + 1e-9);
+      expect(Math.abs(p.target.y - (p.cell.row + 0.5))).toBeLessThanOrEqual(j + 1e-9);
+    }
+  });
+  it('display speed: T=1.00 -> 100 km/h, T=0.50 -> 150 km/h', () => {
+    expect(createPitch(1, null, createRng(1), 'normal').speedKmh).toBe(100);
+    expect(createPitch(60, null, createRng(1), 'endless').speedKmh).toBe(150);
+  });
+});
+
+describe('iconPos (straight)', () => {
+  it('stays on the target for the whole flight', () => {
+    const p = createPitch(1, null, createRng(1), 'normal');
+    for (const t of [0, 0.3, 0.7, p.T]) {
+      const q = iconPos(p, t);
+      expect(q.x).toBeCloseTo(p.target.x, 9);
+      expect(q.y).toBeCloseTo(p.target.y, 9);
+    }
+  });
+});
+
+describe('ringRadius', () => {
+  const T = 1.0;
+  it('starts at ringStart (0.60) at t = 0', () => {
+    expect(ringRadius(0, T)).toBeCloseTo(0.6, 9);
+  });
+  it('equals the ball radius (0.15) at t = T', () => {
+    expect(ringRadius(T, T)).toBeCloseTo(0.15, 9);
+  });
+  it('never goes below ringMin (0.02) after T', () => {
+    expect(ringRadius(T + 0.25, T)).toBeGreaterThanOrEqual(CONFIG.icon.ringMin);
+    expect(ringRadius(T + 10, T)).toBe(CONFIG.icon.ringMin);
+  });
+});
+
+describe('windowToWorld and ballPos', () => {
+  it('window centre maps to x = 0 and the mid height on the plate', () => {
+    const w = windowToWorld(1.5, 1.5);
+    expect(w.x).toBeCloseTo(0, 9);
+    expect(w.y).toBeCloseTo(0.75, 9);
+    expect(w.z).toBe(0);
+  });
+  it('ball leaves the release point and reaches the plate at t = T', () => {
+    const p = createPitch(1, null, createRng(1), 'normal');
+    const start = ballPos(p, 0);
+    expect(start.z).toBeCloseTo(CONFIG.field.releasePoint[2], 9);
+    const end = ballPos(p, p.T);
+    expect(end.z).toBeCloseTo(0, 9);
+  });
+});

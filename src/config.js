@@ -35,6 +35,7 @@ export const CONFIG = {
     curve: { offset: [0.9, 0.9], k: 2 },
     fork: { offset: [0, 1.2], k: 3 },
   },
+  speedDisplay: { base: 100, refFlight: 1.0, perSec: 100 },
   storageKeyPrefix: 'sukattobat.highscore.',
   modes: {
     easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.10, 1.05, 1.00, 0.90, 0.80], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
