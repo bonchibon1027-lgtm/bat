@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:single": "vite build --base=./ && node scripts/make-single.mjs"
   },
   "dependencies": {
     "three": "^0.160.0"

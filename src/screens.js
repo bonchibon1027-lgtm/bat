@@ -3,10 +3,12 @@ import { CONFIG } from './config.js';
 
 const base = import.meta.env.BASE_URL;
 const MODE_KEYS = Object.keys(CONFIG.modes);
+// 1 ファイル版（make-single）では画像を埋め込んで window.__ASSETS__ に入れる
+const logoSrc = () => window.__ASSETS__?.logo ?? `${base}logo.png`;
 
 export function showTitle(root, { highscores = {}, onPick }) {
   root.innerHTML = `
-    <img class="logo" src="${base}logo.png" alt="スカッとバット">
+    <img class="logo" src="${logoSrc()}" alt="スカッとバット">
     <div class="modes">
       ${MODE_KEYS.map((k) => `
         <button class="btn mode" data-mode="${k}">
