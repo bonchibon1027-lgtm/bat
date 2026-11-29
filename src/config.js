@@ -81,17 +81,19 @@ export const CONFIG = {
     legSpread: 0.3, crouch: 0.07, lookAtPitcher: 1.35, spineBend: 0.22, legCounter: 1,
     // 球が近づく間に「ため」に入る（T の loadSec 前から）
     loadSec: 0.35,
+    //   elbowL / elbowR = ひじを向ける方向（胸の座標：前 = +z、左 = +x）。前の腕 = 左、後ろの腕 = 右
     keys: {
-      STANCE: { hands: [-0.17, 1.4, 0.1], yaw: -2.4, pitch: 1.1, pelvis: 0, chest: -0.25, shift: 0, spineZ: 0, legs: [-0.32, 0.6, -0.32, 0.6, 0] },
-      LOAD: { hands: [-0.25, 1.43, 0.03], yaw: -2.6, pitch: 1.2, pelvis: -0.12, chest: -0.42, shift: -0.04, spineZ: 0.04, legs: [-0.75, 1.15, -0.32, 0.65, 0] },
+      STANCE: { hands: [-0.17, 1.4, 0.1], yaw: -2.4, pitch: 1.1, pelvis: 0, chest: -0.25, shift: 0, spineZ: 0, legs: [-0.32, 0.6, -0.32, 0.6, 0], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.15, -0.3] },
+      LOAD: { hands: [-0.25, 1.43, 0.03], yaw: -2.6, pitch: 1.2, pelvis: -0.12, chest: -0.42, shift: -0.04, spineZ: 0.04, legs: [-0.75, 1.15, -0.32, 0.65, 0], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.1, -0.3] },
     },
     // スイング：指を離した時点から [秒, 姿勢]。3 つ目（contactIndex）がミート
+    // 手が腕の届く範囲より遠いときは、肩の方へ引き寄せる（手はいつもバットを握る）
     swing: [
       [0, 'LOAD'],
-      [0.06, { hands: [-0.12, 1.15, 0.24], yaw: -1.7, pitch: 0.4, pelvis: 0.4, chest: -0.1, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1] }],
-      [0.12, { hands: [0.08, 1.0, 0.42], yaw: 0.15, pitch: -0.03, pelvis: 0.9, chest: 0.35, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3] }],
-      [0.2, { hands: [0.32, 1.05, 0.36], yaw: 1.45, pitch: 0.08, pelvis: 1.15, chest: 0.65, shift: 0.1, spineZ: 0.08, legs: [-0.22, 0.15, 0.0, 0.9, 0.45] }],
-      [0.48, { hands: [0.2, 1.47, -0.06], yaw: 3.55, pitch: 0.55, pelvis: 1.3, chest: 0.85, shift: 0.1, spineZ: -0.05, legs: [-0.2, 0.15, 0.05, 0.9, 0.55] }],
+      [0.06, { hands: [-0.14, 1.18, 0.2], yaw: -1.7, pitch: 0.4, pelvis: 0.35, chest: -0.2, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1], elbowL: [0.4, -1, 0.2], elbowR: [-0.5, -1, -0.1] }],
+      [0.12, { hands: [0.02, 1.05, 0.36], yaw: 0.15, pitch: -0.03, pelvis: 0.8, chest: 0.0, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3], elbowL: [0.5, -1, 0], elbowR: [-0.2, -1, 0.3] }],
+      [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.22, 0.15, 0.0, 0.9, 0.45], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
+      [0.48, { hands: [0.16, 1.42, -0.02], yaw: 3.55, pitch: 0.55, pelvis: 1.25, chest: 0.75, shift: 0.1, spineZ: -0.05, legs: [-0.2, 0.15, 0.05, 0.9, 0.55], elbowL: [1, 0.2, -0.2], elbowR: [-0.1, -0.4, 1] }],
     ],
     contactIndex: 2,
   },

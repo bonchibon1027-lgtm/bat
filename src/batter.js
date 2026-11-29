@@ -15,9 +15,10 @@ const GRIP_GAP = 0.095; // 左手（下）と右手（上）の間隔
 const KNOB = 0.04;      // 左手からグリップエンドまで
 const TAU = Math.PI * 2;
 
-// 姿勢 ⇄ 数値の並び [hx, hy, hz, yaw, pitch, pelvis, chest, shift, spineZ, legs×5]
+// 姿勢 ⇄ 数値の並び [hx, hy, hz, yaw, pitch, pelvis, chest, shift, spineZ, legs×5, elbowL×3, elbowR×3]
 const YAW = 3;
-const toVec = (k) => [...k.hands, k.yaw, k.pitch, k.pelvis, k.chest, k.shift, k.spineZ, ...k.legs];
+const toVec = (k) => [...k.hands, k.yaw, k.pitch, k.pelvis, k.chest, k.shift, k.spineZ, ...k.legs, ...k.elbowL, ...k.elbowR];
+const REACH_MARGIN = 0.985; // 腕を伸ばしきらない（ひじが真っすぐで固まらないように）
 const STANCE = toVec(BT.keys.STANCE);
 const LOAD = toVec(BT.keys.LOAD);
 const SWING_T = BT.swing.map(([t]) => t);
@@ -111,9 +112,28 @@ export function createBatter(scene) {
 
   const tmp = new THREE.Vector3();
   const toChest = (v) => h.chest.worldToLocal(h.root.localToWorld(tmp.copy(v)).clone());
+  // 肩の位置（打者のローカル座標）
+  const shoulderAt = (sh) => h.root.worldToLocal(h.chest.localToWorld(sh.position.clone()));
+  const armLen = BODY.upperArm + BODY.foreArm + BODY.hand;
+
+  // 両手が腕の届く範囲に入るよう、握りの位置を肩の方へ寄せる（左手 = 下、右手 = その上）
+  function reachable(hands, dir) {
+    const sl = shoulderAt(h.shoulderL);
+    const sr = shoulderAt(h.shoulderR);
+    const max = armLen * REACH_MARGIN;
+    const p = hands.clone();
+    for (let i = 0; i < 4; i++) {
+      const dl = p.clone().sub(sl);
+      if (dl.length() > max) p.copy(sl).addScaledVector(dl.normalize(), max);
+      const right = p.clone().addScaledVector(dir, GRIP_GAP);
+      const dr = right.clone().sub(sr);
+      if (dr.length() > max) p.copy(sr).addScaledVector(dr.normalize(), max).addScaledVector(dir, -GRIP_GAP);
+    }
+    return p;
+  }
 
   function apply(v) {
-    const [hx, hy, hz, yaw, pitch, pelvisYaw, chestYaw, shift, spineZ, l0, l1, l2, l3, l4] = v;
+    const [hx, hy, hz, yaw, pitch, pelvisYaw, chestYaw, shift, spineZ, l0, l1, l2, l3, l4, ...poles] = v;
     h.pelvis.position.set(shift, BODY.hipY - BT.crouch, 0);
     h.pelvis.rotation.set(0, pelvisYaw, 0);
     h.spine.rotation.set(BT.spineBend, 0, spineZ);
@@ -125,13 +145,15 @@ export function createBatter(scene) {
     h.kneeR.rotation.set(l3, 0, 0);
     h.ankleR.rotation.set(l4, 0, 0);
 
-    // 両手とバット
-    const hands = new THREE.Vector3(hx, hy, hz);
+    // 両手とバット（手は腕の届く範囲に寄せる）
     const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
     h.root.updateMatrixWorld(true);
+    const hands = reachable(new THREE.Vector3(hx, hy, hz), dir);
     const reach = BODY.foreArm + BODY.hand;
-    solveTwoBone(h.shoulderL, h.elbowL, toChest(hands), BODY.upperArm, reach, new THREE.Vector3(0.6, -1, -0.4));
-    solveTwoBone(h.shoulderR, h.elbowR, toChest(hands.clone().addScaledVector(dir, GRIP_GAP)), BODY.upperArm, reach, new THREE.Vector3(-0.6, -1, -0.2));
+    const poleL = new THREE.Vector3(poles[0], poles[1], poles[2]).normalize();
+    const poleR = new THREE.Vector3(poles[3], poles[4], poles[5]).normalize();
+    solveTwoBone(h.shoulderL, h.elbowL, toChest(hands), BODY.upperArm, reach, poleL);
+    solveTwoBone(h.shoulderR, h.elbowR, toChest(hands.clone().addScaledVector(dir, GRIP_GAP)), BODY.upperArm, reach, poleR);
     bat.position.copy(hands);
     bat.quaternion.setFromUnitVectors(UP, dir);
   }
