@@ -1,23 +1,51 @@
 // 打者（右打ち）：人体モデルにヘルメット・手袋・バットを付ける
-// 腰と胸のひねりはキーフレーム、腕は両手がバットを握り続けるように計算で合わせる
+// 構え ⇄ ため（球が近づくと自動）→ 指を離すと スイング（振り出し → ミート → 押し込み → フィニッシュ）
+// 姿勢は数値の並び（手の位置・バットの角度・腰と胸のひねり・脚）で持ち、時刻つきのキーを滑らかにつなぐ
+// 腕は両手がバットを握り続けるように計算（ik.js）、脚は腰のひねりを打ち消して地面に残す
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { createHumanoid, std, applyPose, easeInOut, clamp01, smoothK } from './humanoid.js';
+import { createHumanoid, std, easeInOut, clamp01, smoothK } from './humanoid.js';
 import { solveTwoBone } from './ik.js';
 
 const BT = CONFIG.batter;
-const S = BT.swing;
-const ST = BT.stance;
 const BODY = CONFIG.body;
 const R = BODY.headR;
 const UP = new THREE.Vector3(0, 1, 0);
 const GRIP_GAP = 0.095; // 左手（下）と右手（上）の間隔
 const KNOB = 0.04;      // 左手からグリップエンドまで
+const TAU = Math.PI * 2;
 
-// ヘルメット：頭頂・投手側の耳当て・前のつば
+// 姿勢 ⇄ 数値の並び [hx, hy, hz, yaw, pitch, pelvis, chest, shift, spineZ, legs×5]
+const YAW = 3;
+const toVec = (k) => [...k.hands, k.yaw, k.pitch, k.pelvis, k.chest, k.shift, k.spineZ, ...k.legs];
+const STANCE = toVec(BT.keys.STANCE);
+const LOAD = toVec(BT.keys.LOAD);
+const SWING_T = BT.swing.map(([t]) => t);
+const SWING_V = BT.swing.map(([, k]) => (k === 'LOAD' ? LOAD : toVec(k)));
+const SWING_END = SWING_T[SWING_T.length - 1];
+const CONTACT_SEC = SWING_T[BT.contactIndex];
+
+// 時刻つきのキーを、速さがなめらかにつながる曲線（エルミート補間）でたどる
+function hermite(times, vals, t) {
+  const n = times.length;
+  if (t <= times[0]) return vals[0].slice();
+  if (t >= times[n - 1]) return vals[n - 1].slice();
+  let i = 0;
+  while (times[i + 1] < t) i++;
+  const h = times[i + 1] - times[i];
+  const u = (t - times[i]) / h;
+  const slope = (k, j) => (k === 0 || k === n - 1 ? 0 : (vals[k + 1][j] - vals[k - 1][j]) / (times[k + 1] - times[k - 1]));
+  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1;
+  const h10 = u ** 3 - 2 * u ** 2 + u;
+  const h01 = -2 * u ** 3 + 3 * u ** 2;
+  const h11 = u ** 3 - u ** 2;
+  return vals[i].map((a, j) => h00 * a + h10 * h * slope(i, j) + h01 * vals[i + 1][j] + h11 * h * slope(i + 1, j));
+}
+
+// ヘルメット：頭頂・投手側の耳当て・前のつば・通気口
 function addHelmet(head, color) {
   const mat = std(color, 0.25);
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(R * 1.2, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(R * 1.2, 28, 16, 0, TAU, 0, Math.PI * 0.58), mat);
   shell.position.y = R * 0.05;
   head.add(shell);
   const flap = new THREE.Mesh(new THREE.SphereGeometry(R * 0.55, 16, 10, 0, Math.PI), mat);
@@ -29,7 +57,6 @@ function addHelmet(head, color) {
   brim.scale.z = 0.8;
   brim.position.set(0, R * 0.05, R * 0.55);
   head.add(brim);
-  // 通気口
   [-0.35, 0.35].forEach((x) => {
     const v = new THREE.Mesh(new THREE.CircleGeometry(R * 0.1, 10), std('#111111', 0.6));
     v.position.set(x * R, R * 1.05, -R * 0.3);
@@ -38,17 +65,21 @@ function addHelmet(head, color) {
   });
 }
 
-// バット：グリップエンド・細い握り・太い打球部を、ろくろで回した形で作る（+y 方向に伸びる）
-function batGeometry() {
+// バット：グリップエンド・細い握り・太い打球部（+y 方向に伸びる）
+function makeBat() {
   const pts = [
     [0, 0], [0.03, 0], [0.031, 0.012], [0.016, 0.022], [0.0125, 0.05], [0.0125, 0.27],
     [0.016, 0.38], [0.024, 0.5], [0.03, 0.6], [0.0325, 0.7], [0.033, 0.82], [0.03, 0.84], [0, 0.845],
   ].map(([r, y]) => new THREE.Vector2(r, y));
-  return new THREE.LatheGeometry(pts, 24);
+  const bat = new THREE.Group();
+  const wood = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), std(BT.colors.bat, 0.35));
+  wood.position.y = -KNOB;
+  bat.add(wood);
+  const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.2, 16), std('#222222', 0.9));
+  tape.position.y = 0.11 - KNOB;
+  bat.add(tape);
+  return bat;
 }
-
-const vec = (a) => new THREE.Vector3(...a);
-const lerpV = (a, b, t) => a.clone().lerp(b, t);
 
 export function createBatter(scene) {
   const h = createHumanoid({ colors: BT.colors, number: BT.number, handColor: BT.colors.gloves });
@@ -56,89 +87,89 @@ export function createBatter(scene) {
   h.root.rotation.y = BT.rotY;
   scene.add(h.root);
   addHelmet(h.head, BT.colors.helmet);
-
-  const bat = new THREE.Group();
-  const batMesh = new THREE.Mesh(batGeometry(), std(BT.colors.bat, 0.35));
-  batMesh.position.y = -KNOB;
-  bat.add(batMesh);
-  // グリップテープ
-  const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.2, 16), std('#222222', 0.9));
-  tape.position.y = 0.11 - KNOB;
-  bat.add(tape);
+  const bat = makeBat();
   h.root.add(bat);
-
-  const keysH = S.hands.map(vec);
-  const keysB = S.bat.map((a) => vec(a).normalize());
-  const curH = keysH[0].clone();
-  const curB = keysB[0].clone();
-  let swingStart = null;
-
   if (BT.opacity < 1) {
-    h.root.traverse((o) => {
-      if (o.material) { o.material.transparent = true; o.material.opacity = BT.opacity; }
-    });
+    h.root.traverse((o) => { if (o.material) { o.material.transparent = true; o.material.opacity = BT.opacity; } });
   }
 
-  // 下半身と体のひねり（キーフレームの値を補間）
-  function bodyPose(i, t) {
-    const yaw = (arr) => arr[i] + (arr[i + 1] - arr[i]) * t;
-    const pelvisYaw = yaw(S.pelvisYaw);
-    const chestYaw = yaw(S.chestYaw);
-    const open = (i + t) / 2; // 0〜1：構え → 振り抜き
-    return {
-      drop: ST.crouch,
-      pelvisYaw, chestYaw,
-      headYaw: ST.lookAtPitcher - pelvisYaw - chestYaw,
-      spineX: 0.22 - open * 0.15,
-      hipLz: ST.legSpread + open * 0.08, hipRz: -ST.legSpread,
-      hipLx: ST.hipBend, hipRx: ST.hipBend + open * 0.3,
-      kneeL: ST.kneeBend * (1 - open * 0.6), kneeR: ST.kneeBend + open * 0.25,
-    };
+  let cur = STANCE.slice();
+  let load = 0;
+  let swingStart = null;
+  let swingFrom = null;
+  let debugS = null; // 確認用：スイングの進み具合（0〜1）を固定する
+
+  const qEuler = new THREE.Quaternion();
+  const qYaw = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  // 股関節：腰のひねりを打ち消してから、開き（z）と曲げ（x）をかける
+  function setHip(hip, x, z, pelvisYaw) {
+    qEuler.setFromEuler(euler.set(x, 0, z));
+    qYaw.setFromAxisAngle(UP, -pelvisYaw * BT.legCounter);
+    hip.quaternion.copy(qYaw.multiply(qEuler));
   }
 
-  // 両手の目標（打者のローカル座標）から、胸の座標へ直して腕を合わせる
   const tmp = new THREE.Vector3();
-  function toChest(v) {
-    tmp.copy(v);
-    h.root.localToWorld(tmp);
-    return h.chest.worldToLocal(tmp.clone());
-  }
-  function fitArms(hands, dir) {
+  const toChest = (v) => h.chest.worldToLocal(h.root.localToWorld(tmp.copy(v)).clone());
+
+  function apply(v) {
+    const [hx, hy, hz, yaw, pitch, pelvisYaw, chestYaw, shift, spineZ, l0, l1, l2, l3, l4] = v;
+    h.pelvis.position.set(shift, BODY.hipY - BT.crouch, 0);
+    h.pelvis.rotation.set(0, pelvisYaw, 0);
+    h.spine.rotation.set(BT.spineBend, 0, spineZ);
+    h.chest.rotation.set(0, chestYaw, 0);
+    h.head.rotation.set(0, Math.min(1.6, Math.max(-1.5, BT.lookAtPitcher - pelvisYaw - chestYaw)), 0);
+    setHip(h.hipL, l0, BT.legSpread, pelvisYaw);
+    setHip(h.hipR, l2, -BT.legSpread, pelvisYaw);
+    h.kneeL.rotation.set(l1, 0, 0);
+    h.kneeR.rotation.set(l3, 0, 0);
+    h.ankleR.rotation.set(l4, 0, 0);
+
+    // 両手とバット
+    const hands = new THREE.Vector3(hx, hy, hz);
+    const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
     h.root.updateMatrixWorld(true);
-    const left = toChest(hands);
-    const right = toChest(hands.clone().addScaledVector(dir, GRIP_GAP));
-    solveTwoBone(h.shoulderL, h.elbowL, left, BODY.upperArm, BODY.foreArm + BODY.hand, new THREE.Vector3(0.6, -1, -0.4));
-    solveTwoBone(h.shoulderR, h.elbowR, right, BODY.upperArm, BODY.foreArm + BODY.hand, new THREE.Vector3(-0.6, -1, -0.2));
+    const reach = BODY.foreArm + BODY.hand;
+    solveTwoBone(h.shoulderL, h.elbowL, toChest(hands), BODY.upperArm, reach, new THREE.Vector3(0.6, -1, -0.4));
+    solveTwoBone(h.shoulderR, h.elbowR, toChest(hands.clone().addScaledVector(dir, GRIP_GAP)), BODY.upperArm, reach, new THREE.Vector3(-0.6, -1, -0.2));
     bat.position.copy(hands);
     bat.quaternion.setFromUnitVectors(UP, dir);
   }
 
   // now: 秒 / dt: 前フレームからの秒
   function update(now, dt = 0) {
-    if (swingStart == null) {
-      // 構え：バットを小さく揺らして待つ
-      applyPose(h, bodyPose(0, 0), smoothK(dt));
-      const wag = Math.sin(now * 2.4) * 0.1;
-      const targetB = keysB[0].clone().applyAxisAngle(UP, wag).normalize();
-      const k = smoothK(dt);
-      curH.lerp(keysH[0], k);
-      curB.lerp(targetB, k).normalize();
+    if (swingStart != null || debugS != null) {
+      const t = debugS != null ? debugS * SWING_END : now - swingStart;
+      const vals = SWING_V.slice();
+      vals[0] = swingFrom ?? LOAD;
+      cur = hermite(SWING_T, vals, t);
     } else {
-      const s = clamp01((now - swingStart) / S.sec);
-      const i = s < S.contact ? 0 : 1;
-      const t = easeInOut(i === 0 ? s / S.contact : (s - S.contact) / (1 - S.contact));
-      applyPose(h, bodyPose(i, t));
-      curH.copy(lerpV(keysH[i], keysH[i + 1], t));
-      curB.copy(keysB[i]).lerp(keysB[i + 1], t).normalize();
+      // 構え ⇄ ため。構え中はバットを小さく揺らす
+      const a = easeInOut(clamp01(load));
+      const target = STANCE.map((s, j) => s + (LOAD[j] - s) * a);
+      target[YAW] += Math.sin(now * 2.4) * 0.1 * (1 - a);
+      // バットの角度は近いほうの向きから戻す（1 周回り込まないように）
+      cur[YAW] += TAU * Math.round((target[YAW] - cur[YAW]) / TAU);
+      const k = smoothK(dt);
+      cur = cur.map((c, j) => c + (target[j] - c) * k);
     }
-    fitArms(curH, curB);
+    apply(cur);
   }
 
+  apply(cur);
   return {
     update,
-    // 打球が決まった時刻（ミートの瞬間）に合わせて振る
-    swingAt(contactAt) { swingStart = contactAt - S.contact * S.sec; },
-    reset() { swingStart = null; },
+    // 球が近づく間の「ため」の量（0〜1）
+    setLoad(a) { load = a; },
+    // 指を離した時刻から振り始める。ミートまでの秒数を返す（打球・打球音をこれに合わせる）
+    swing(now) {
+      swingFrom = cur.slice();
+      swingStart = now;
+      return CONTACT_SEC;
+    },
+    reset() { swingStart = null; swingFrom = null; load = 0; },
+    setDebugProgress(s) { debugS = s; swingFrom = null; },
+    contactSec: CONTACT_SEC,
     group: h.root,
   };
 }

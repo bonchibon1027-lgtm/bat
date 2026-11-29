@@ -36,7 +36,13 @@ const audio = createAudio();
 let game = null;
 let inTitle = true;
 let curPitch = null;
-let stage = CONFIG.defaultStage;
+// 背景はゲームごとにランダム（前回と同じものは避ける）
+const pickStage = (prev) => {
+  const list = CONFIG.stages.order.filter((k) => k !== prev);
+  return list[Math.floor(Math.random() * list.length)];
+};
+let stage = pickStage(null);
+let contact = null; // ミート待ち { at, r }：バットが球に届いた時刻に打球を飛ばす
 let fps = 0;
 let frames = 0;
 let fpsSince = now();
@@ -51,8 +57,6 @@ function showTitle() {
   ball.hide();
   hud.showScreen('title', {
     highscores: loadAllHighscores(),
-    stage,
-    onStage: (k) => { stage = k; stages.set(k); showTitle(); },
     onPick: startGame,
   });
 }
@@ -73,13 +77,19 @@ function homeRun(r) {
   }
 }
 
+// 指を離した瞬間に振り始め、バットが球に届いた瞬間（ミート）に音・打球・演出を出す
 function onResult(r) {
+  if (!SWING_RANKS.includes(r.rank)) return; // 見逃しは振らない
+  const delay = batter.swing(r.at);
+  contact = { at: r.at + delay, r, delay };
+}
+
+function onContact({ r, delay }) {
   audio.result(r.rank);
-  if (SWING_RANKS.includes(r.rank)) batter.swingAt(r.at);
   if (curPitch && HIT_RANKS.includes(r.rank)) {
-    ball.launch(r.rank, r.dt, r.dy, ballPos(curPitch, r.t));
+    ball.launch(r.rank, r.dt, r.dy, ballPos(curPitch, Math.min(curPitch.T, r.t + delay)));
   }
-  if (r.rank === 'S') homeRun(r);
+  if (r.rank === 'S') homeRun({ at: r.at + delay });
 }
 
 function onEnd(s) {
@@ -101,6 +111,8 @@ function startGame(modeKey) {
   zoomUntil = 0;
   fx.clear();
   ball.hide();
+  contact = null;
+  stage = pickStage(stage);
   stages.set(stage);
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });
   g.on('pitch', (p) => {
@@ -137,7 +149,18 @@ function frame() {
     const v = g.view();
     pitcher.pose(v.state, poseProgress(v), dt);
     if (v.state === 'SET') { ball.hide(); batter.reset(); }
-    if (v.state === 'PITCH' && curPitch) ball.setPos(ballPos(curPitch, v.t));
+    if (v.state === 'PITCH' && curPitch) {
+      ball.setPos(ballPos(curPitch, v.t));
+      // 球が近づいたら「ため」に入る（T の loadSec 前から）
+      batter.setLoad((v.t - (v.T - CONFIG.batter.loadSec)) / CONFIG.batter.loadSec);
+    } else {
+      batter.setLoad(0);
+    }
+    // ミートまでの間、球はそのまま本塁へ進む
+    if (contact && curPitch) {
+      if (t < contact.at) ball.setPos(ballPos(curPitch, Math.min(curPitch.T, contact.r.t + (t - contact.r.at))));
+      else { onContact(contact); contact = null; }
+    }
     hud.render(v, { fps });
   } else {
     pitcher.pose('SET', 0, dt);
@@ -164,7 +187,7 @@ function frame() {
 }
 
 // ?debug=1 のときだけ、ホームラン演出を外から呼べるようにする（確認用）
-if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: (delay = 0.3) => batter.swingAt(now() + delay), resetSwing: () => batter.reset(), info: () => sc.info() };
+if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: () => batter.swing(now()), resetSwing: () => batter.reset(), info: () => sc.info(), swingAt: (sv) => batter.setDebugProgress(sv) };
 
 // ?cam=pitcher / batter / side：人物を近くから見る確認用のカメラ
 const CAMS = {
@@ -172,6 +195,9 @@ const CAMS = {
   batter: [[1.4, 1.5, 2.6], [-0.7, 1.1, 0.1]],
   side: [[-4.2, 1.4, -0.8], [-0.6, 1.0, 0]],
   field: [[0, 38, 30], [0, 0, -70]],
+  front: [[1.6, 1.4, -3.2], [-0.7, 1.1, 0.1]],
+  top: [[-0.3, 4.2, 0.9], [-0.3, 0, 0.0]],
+  play: [[0, 1.6, 3.5], [0, 1.2, -17.4]],
 };
 if (CAMS[params.get('cam')]) sc.setOverride(...CAMS[params.get('cam')]);
 

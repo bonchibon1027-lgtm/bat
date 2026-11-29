@@ -59,6 +59,16 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
     emit('result', g.lastResult);
   }
 
+  // 判定・打球を終えて、次の球（または終了）へ
+  function finishHit(at) {
+    if (isOver()) {
+      enter(STATES.END, at);
+      emit('end', summary());
+    } else {
+      startSet(at);
+    }
+  }
+
   // 時刻 now までに起きるはずの遷移をすべて進める
   function advance(now) {
     g.now = now;
@@ -79,13 +89,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
       } else if (g.state === STATES.HIT) {
         const hitSec = T.resultSec + T.restSec; // 判定・打球の後に間を取ってから次の球へ
         if (el < hitSec) return;
-        const at = g.phaseStart + hitSec;
-        if (isOver()) {
-          enter(STATES.END, at);
-          emit('end', summary());
-        } else {
-          startSet(at);
-        }
+        finishHit(g.phaseStart + hitSec);
       } else {
         return;
       }
@@ -117,6 +121,14 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
 
     update(now) {
       advance(now);
+    },
+
+    // 打球のあとの待ちを飛ばして次へ進む（判定から skipMinSec 経っていれば）。進んだら true
+    skip(now) {
+      advance(now);
+      if (g.state !== STATES.HIT || now - g.phaseStart < T.skipMinSec) return false;
+      finishHit(now);
+      return true;
     },
 
     // pointerdown：星の中心から grabRadius 以内ならホールド開始

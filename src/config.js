@@ -1,13 +1,12 @@
 // すべての定数はこのファイルに置く（CLAUDE.md の規則）
 export const CONFIG = {
   defaultMode: 'normal',
-  defaultStage: 'stadium',
   time: { msPerSec: 1000, maxFrameSec: 0.05 },
   window: { cells: 3, sizeVW: 0.86, sizeVH: 0.50, bottomVH: 3 },
   star: { home: { x: 1.5, y: 1.5 }, diameter: 0.5, grabRadius: 0.6, clampMin: -0.25, clampMax: 3.25, heldScale: 1.2 },
   icon: { radius: 0.15, ringStart: 0.60, ringMin: 0.02, ringWidth: 0.04, ringColor: '#FFD54A' },
   // restSec: 打球・結果のあとの間（次の球の準備に入るまで）
-  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, restSec: 2.0, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
+  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, restSec: 2.0, skipMinSec: 0.3, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
   targetJitter: 0.35,
   judge: {
     ranks: [
@@ -75,16 +74,26 @@ export const CONFIG = {
       jersey: '#B71C1C', pants: '#F4F4F4', socks: '#B71C1C', shoes: '#111111', belt: '#1A1A1A',
       helmet: '#B71C1C', skin: '#E3B48C', gloves: '#F5F5F5', bat: '#C89B5E', number: '#FFFFFF', trim: '#FFFFFF',
     },
-    stance: { legSpread: 0.3, hipBend: -0.32, kneeBend: 0.6, crouch: 0.07, lookAtPitcher: 1.35 },
-    // スイング（打者のローカル座標：前 = +z で本塁、+x が投手側、−x が捕手側）
-    // 0: 構え / 1: ミート / 2: 振り抜き。hands は両手の握り、bat はバットの向き
-    swing: {
-      sec: 0.42, contact: 0.5,
-      hands: [[-0.17, 1.4, 0.1], [0.08, 1.0, 0.42], [0.24, 1.42, 0.06]],
-      bat: [[-0.35, 0.85, -0.38], [0.25, 0.04, 1.0], [-0.55, 0.35, -0.75]],
-      pelvisYaw: [0, 0.8, 1.25],
-      chestYaw: [-0.28, 0.35, 0.75],
+    // 打者のローカル座標：前 = +z（本塁）、+x = 投手側、−x = 捕手側
+    // 姿勢の値：hands = 両手の握り [x, y, z]、yaw / pitch = バットの向き（水平の角度 / 仰角、rad）
+    //   yaw 0 = 本塁の方、+π/2 = 投手の方、−π/2 = 捕手の方。pelvis / chest = 腰と胸のひねり
+    //   shift = 体重移動（投手側へ m）、legs = [前ももの上げ, 前ひざ, 後ろもも, 後ろひざ, 後ろかかと]
+    legSpread: 0.3, crouch: 0.07, lookAtPitcher: 1.35, spineBend: 0.22, legCounter: 1,
+    // 球が近づく間に「ため」に入る（T の loadSec 前から）
+    loadSec: 0.35,
+    keys: {
+      STANCE: { hands: [-0.17, 1.4, 0.1], yaw: -2.4, pitch: 1.1, pelvis: 0, chest: -0.25, shift: 0, spineZ: 0, legs: [-0.32, 0.6, -0.32, 0.6, 0] },
+      LOAD: { hands: [-0.25, 1.43, 0.03], yaw: -2.6, pitch: 1.2, pelvis: -0.12, chest: -0.42, shift: -0.04, spineZ: 0.04, legs: [-0.75, 1.15, -0.32, 0.65, 0] },
     },
+    // スイング：指を離した時点から [秒, 姿勢]。3 つ目（contactIndex）がミート
+    swing: [
+      [0, 'LOAD'],
+      [0.06, { hands: [-0.12, 1.15, 0.24], yaw: -1.7, pitch: 0.4, pelvis: 0.4, chest: -0.1, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1] }],
+      [0.12, { hands: [0.08, 1.0, 0.42], yaw: 0.15, pitch: -0.03, pelvis: 0.9, chest: 0.35, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3] }],
+      [0.2, { hands: [0.32, 1.05, 0.36], yaw: 1.45, pitch: 0.08, pelvis: 1.15, chest: 0.65, shift: 0.1, spineZ: 0.08, legs: [-0.22, 0.15, 0.0, 0.9, 0.45] }],
+      [0.48, { hands: [0.2, 1.47, -0.06], yaw: 3.55, pitch: 0.55, pelvis: 1.3, chest: 0.85, shift: 0.1, spineZ: -0.05, legs: [-0.2, 0.15, 0.05, 0.9, 0.55] }],
+    ],
+    contactIndex: 2,
   },
   pitcher: {
     pos: [0, 0.25, -18.44],

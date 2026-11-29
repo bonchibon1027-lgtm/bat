@@ -4,6 +4,11 @@ import { CONFIG } from './config.js';
 // getGame: 現在のゲームを返す関数（ゲームはモードごとに作り直すため）
 export function bindInput(element, hud, getGame) {
   const sec = (e) => e.timeStamp / CONFIG.time.msPerSec;
+  // 打球のあとの待ちを、画面のどこかをタップして飛ばす（捕捉フェーズで、星をつかむ処理より先に）
+  document.addEventListener('pointerdown', (e) => {
+    const g = getGame();
+    if (g) g.skip(sec(e));
+  }, true);
   element.addEventListener('pointerdown', (e) => {
     const g = getGame();
     if (!g) return;

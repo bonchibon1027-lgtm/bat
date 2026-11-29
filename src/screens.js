@@ -6,15 +6,9 @@ const MODE_KEYS = Object.keys(CONFIG.modes);
 // 1 ファイル版（make-single）では画像を埋め込んで window.__ASSETS__ に入れる
 const logoSrc = () => window.__ASSETS__?.logo ?? `${base}logo.png`;
 
-export function showTitle(root, { highscores = {}, onPick, stage, onStage }) {
-  const stages = CONFIG.stages.order;
+export function showTitle(root, { highscores = {}, onPick }) {
   root.innerHTML = `
     <img class="logo" src="${logoSrc()}" alt="スカッとバット">
-    <div class="stage-label">背景</div>
-    <div class="stages">
-      ${stages.map((k) => `
-        <button class="chip ${k === stage ? 'on' : ''}" data-stage="${k}">${CONFIG.stages[k].label}</button>`).join('')}
-    </div>
     <div class="modes">
       ${MODE_KEYS.map((k) => `
         <button class="btn mode" data-mode="${k}">
@@ -23,8 +17,6 @@ export function showTitle(root, { highscores = {}, onPick, stage, onStage }) {
         </button>`).join('')}
     </div>`;
   root.onclick = (e) => {
-    const st = e.target.closest('button[data-stage]');
-    if (st && onStage) { onStage(st.dataset.stage); return; }
     const b = e.target.closest('button[data-mode]');
     if (b && onPick) onPick(b.dataset.mode);
   };

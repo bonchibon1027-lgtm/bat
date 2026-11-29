@@ -53,6 +53,8 @@ export function createHud(root, { debug = false } = {}) {
   const resultBox = el('div', 'result', play);
   const rText = el('div', 'rtext', resultBox);
   const rHint = el('div', 'rhint', resultBox);
+  const nextHint = el('div', 'next-hint', play);
+  nextHint.textContent = 'タップで次へ ▶';
 
   const banner = el('div', 'banner', root);
   banner.hidden = true;
@@ -117,6 +119,8 @@ export function createHud(root, { debug = false } = {}) {
     const mult = 1 + CONFIG.combo.step * Math.min(v.combo, CONFIG.combo.max);
     combo.textContent = v.combo > 0 ? `×${mult.toFixed(1)}` : '';
     speed.textContent = v.speedKmh ? `${v.speedKmh} km/h` : '';
+
+    nextHint.hidden = !(v.state === 'HIT' && v.phaseEl >= CONFIG.timing.skipMinSec);
 
     // 結果の文字（最初の 0.9 秒だけ）
     const lr = v.lastResult;

@@ -152,3 +152,41 @@ describe('game: 打球のあとに間がある', () => {
     expect(game.view().index).toBe(2);
   });
 });
+
+describe('game: 打球のあとの待ちを飛ばす', () => {
+  function hitFirst(mode = 'normal') {
+    const ctx = setup(mode);
+    ctx.game.start(0);
+    ctx.game.update(SET_WINDUP + 0.001);
+    return ctx;
+  }
+  it('skip during HIT goes straight to the next SET', () => {
+    const { game, results } = hitFirst();
+    stepUntil(game, () => results.length === 1, SET_WINDUP, 10);
+    const at = results[0].at;
+    expect(game.skip(at + 0.1)).toBe(false); // 早すぎる（誤タップ防止）
+    expect(game.view().state).toBe(STATES.HIT);
+    expect(game.skip(at + CONFIG.timing.skipMinSec + 0.01)).toBe(true);
+    expect(game.view().state).toBe(STATES.SET);
+    expect(game.view().index).toBe(2);
+  });
+  it('skip does nothing outside HIT', () => {
+    const { game } = hitFirst();
+    expect(game.skip(SET_WINDUP + 0.1)).toBe(false);
+    expect(game.view().state).toBe(STATES.PITCH);
+  });
+  it('skipping the last result ends the game', () => {
+    const { game, results, ends } = setup('endless');
+    game.start(0);
+    let t = 0;
+    while (ends.length === 0 && t < 60) {
+      t += 0.01;
+      game.update(t);
+      if (results.length && game.view().state === STATES.HIT) game.skip(t);
+    }
+    expect(ends).toHaveLength(1);
+    expect(ends[0].misses).toBe(3);
+    // 待ちを飛ばしたので、3 球が待ち時間なしで終わる
+    expect(t).toBeLessThan(3 * (CONFIG.timing.setSec + CONFIG.timing.windupSec + 1 + 0.25 + 0.5));
+  });
+});
