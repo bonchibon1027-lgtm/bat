@@ -16,7 +16,7 @@ if (!scriptTag || !cssTag) throw new Error('dist/index.html の形が想定と�
 const js = readFileSync(join(dist, scriptTag[1]), 'utf8').replace(/<\/script/gi, '<\\/script');
 const css = readFileSync(join(dist, cssTag[1]), 'utf8');
 
-const assets = { logo: dataUri('logo.png', 'image/png') };
+const assets = { logo: dataUri('logo.png', 'image/png'), homerun: dataUri('homerun.mp3', 'audio/mpeg') };
 const icon = dataUri('icon.png', 'image/png');
 
 // 置換文字列の $ の解釈を避けるため、関数で置換する

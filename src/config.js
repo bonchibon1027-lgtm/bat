@@ -1,11 +1,13 @@
 // すべての定数はこのファイルに置く（CLAUDE.md の規則）
 export const CONFIG = {
   defaultMode: 'normal',
+  defaultStage: 'stadium',
   time: { msPerSec: 1000, maxFrameSec: 0.05 },
   window: { cells: 3, sizeVW: 0.86, sizeVH: 0.50, bottomVH: 3 },
   star: { home: { x: 1.5, y: 1.5 }, diameter: 0.5, grabRadius: 0.6, clampMin: -0.25, clampMax: 3.25, heldScale: 1.2 },
   icon: { radius: 0.15, ringStart: 0.60, ringMin: 0.02, ringWidth: 0.04, ringColor: '#FFD54A' },
-  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
+  // restSec: 打球・結果のあとの間（次の球の準備に入るまで）
+  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, restSec: 2.0, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
   targetJitter: 0.35,
   judge: {
     ranks: [
@@ -47,17 +49,22 @@ export const CONFIG = {
     hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [0.85, 0.75, 0.65, 0.55, 0.50], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
     endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.00, flightStep: 0.02, flightMin: 0.50, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
   },
+  // 共通のライトと投手・マウンド・プレート
   scene: {
-    skyColor: '#87CEEB', maxPixelRatio: 2,
+    maxPixelRatio: 2,
     fog: { near: 80, far: 260 },
-    light: { hemiSky: '#FFFFFF', hemiGround: '#4E6E3A', hemi: 1.0, sun: 0.9, sunPos: [20, 40, 20] },
-    field: { size: 300, color: '#2E7D32', dirtRadius: 28, dirtColor: '#A1887F', dirtLift: 0.01 },
-    mound: { radius: 2.7, height: 0.25, z: -18.44, color: '#A1887F' },
+    light: { hemi: 1.0, sun: 0.9, sunPos: [20, 40, 20] },
     plate: { width: 0.43, color: '#FFFFFF' },
-    fence: { radius: 100, height: 3, color: '#1B5E20' },
-    stand: { z: -115, width: 160, height: 30, depth: 20, color: '#546E7A' },
-    batter: { pos: [-0.7, 0, 0.3], color: '#B71C1C', opacity: 0.35, body: { radius: 0.2, length: 0.6, y: 1.1 }, head: { radius: 0.13, y: 1.7 } },
     drift: { amp: 1.5, rate: 0.2 },
+    dirtLift: 0.01,
+  },
+  mound: { radius: 2.7, height: 0.25, z: -18.44 },
+  batter: {
+    pos: [-0.7, 0, 0.3], opacity: 0.9,
+    skin: '#F2C9A0', helmet: '#1E3A8A', pants: '#EEEEEE', shoes: '#111111',
+    bat: '#C8A165', jersey: '#B71C1C',
+    // スイング：角度（rad）。from = 構え（後ろ）、through = ミートの位置、to = 振り抜き
+    swing: { sec: 0.4, contact: 0.5, from: 1.5708, through: 3.1416, to: 4.7124 },
   },
   pitcher: {
     pos: [0, 0.25, -18.44],
@@ -70,6 +77,8 @@ export const CONFIG = {
     motion: { legLift: -1.2, armBack: -2.6, armRelease: 1.2, releaseSec: 0.2 },
   },
   ball: { color: '#FFFFFF' },
+  // ホームランの特殊演出
+  homeRun: { slowScale: 0.35, slowSec: 2.4, zoomFov: 34, zoomSec: 0.8, fxSec: 2.6, bursts: 4, burstCount: 70, bannerSec: 2.2, flashSec: 0.6, text: 'HOME RUN!' },
   hud: {
     starColor: '#FFD54A', starPoints: 5, starInner: 0.45,
     iconColor: '#FFFFFF', ringFlash: '#FFFFFF',
@@ -93,5 +102,32 @@ export const CONFIG = {
     C: { freq: 600, sec: 0.1 },
     MISS: { lowpass: 300, sec: 0.2 },
     vibrateS: 30,
+    homeRunFile: 'homerun.mp3',
+    homeRunGain: 0.9,
+  },
+  // 背景 5 種類。色は空の上・下、地面、主な物の色
+  stages: {
+    order: ['stadium', 'cage', 'river', 'park', 'rooftop'],
+    stadium: {
+      label: '球場', sky: ['#2C6FBF', '#CFE8FF'], ground: '#2E7D32', infield: '#A1887F',
+      wall: '#1B5E20', stand: '#607D8B', seat: ['#E53935', '#1E88E5', '#FDD835', '#F5F5F5', '#8E24AA'],
+      tower: '#CFD8DC', roof: '#37474F', dugout: '#546E7A',
+    },
+    cage: {
+      label: 'バッセン', sky: ['#1A1D26', '#2D3340'], ground: '#4A4F59', mat: '#2E7D32',
+      net: '#FFFFFF', pole: '#B0BEC5', wall: '#E0E0E0', light: '#FFF8E1',
+    },
+    river: {
+      label: '河原', sky: ['#4A9BE0', '#E3F5FF'], grass: '#7CB342', bank: '#AED581', water: '#29B6F6',
+      stone: '#9E9E9E', mountain: '#5D7F6A', dirt: '#C8B28A', bridge: '#90A4AE', reed: '#9CCC65',
+    },
+    park: {
+      label: '公園', sky: ['#FF9E5E', '#FFE7B3'], grass: '#66BB6A', path: '#D7CCC8', tree: '#2E7D32',
+      trunk: '#6D4C41', bench: '#8D6E63', slide: '#EF5350', sand: '#E6C280', pond: '#4FC3F7', fence: '#78909C',
+    },
+    rooftop: {
+      label: '屋上', sky: ['#1E2A44', '#E88B5C'], floor: '#8D8D8D', railing: '#616161', building: '#37474F',
+      windowLit: '#FFE082', tank: '#78909C', sun: '#FFB74D', pad: '#455A64',
+    },
   },
 };

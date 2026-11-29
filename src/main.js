@@ -6,43 +6,79 @@ import { createGame } from './game.js';
 import { ballPos } from './pitch.js';
 import { createScene } from './scene.js';
 import { createPitcher } from './pitcher.js';
+import { createBatter } from './batter.js';
 import { createBall } from './ball.js';
 import { createHud } from './hud.js';
 import { bindInput } from './input.js';
 import { createAudio } from './audio.js';
+import { createFx } from './fx.js';
+import { createStageManager } from './stages/index.js';
 import { loadAllHighscores, saveHighscore } from './highscore.js';
 
 const T = CONFIG.time;
+const HR = CONFIG.homeRun;
 const now = () => performance.now() / T.msPerSec;
 const debug = new URLSearchParams(location.search).get('debug') === '1';
 const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL'];
+const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
+const assetUrl = (key, file) => window.__ASSETS__?.[key] ?? `${import.meta.env.BASE_URL}${file}`;
 
 const sc = createScene(document.getElementById('scene'));
+const stages = createStageManager(sc.scene);
+const batter = createBatter(sc.scene);
 const pitcher = createPitcher(sc.scene);
 const ball = createBall(sc.scene);
+const fx = createFx(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
 
 let game = null;
 let inTitle = true;
 let curPitch = null;
+let stage = CONFIG.defaultStage;
 let fps = 0;
 let frames = 0;
 let fpsSince = now();
+let slowUntil = 0;   // ホームランのスロー中の終わり時刻
+let zoomUntil = 0;   // ズームの終わり時刻
+let bursts = [];     // これから打ち上げる花火 { at, pos, color }
 
 function showTitle() {
   game = null;
   inTitle = true;
   curPitch = null;
   ball.hide();
-  hud.showScreen('title', { highscores: loadAllHighscores(), onPick: startGame });
+  hud.showScreen('title', {
+    highscores: loadAllHighscores(),
+    stage,
+    onStage: (k) => { stage = k; stages.set(k); showTitle(); },
+    onPick: startGame,
+  });
+}
+
+function homeRun(r) {
+  audio.homeRun();
+  hud.banner(HR.text);
+  hud.flash();
+  slowUntil = r.at + HR.slowSec;
+  zoomUntil = r.at + HR.slowSec;
+  const colors = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
+  for (let i = 0; i < HR.bursts; i++) {
+    bursts.push({
+      at: r.at + (HR.fxSec * (i + 1)) / (HR.bursts + 1),
+      pos: { x: -22 + Math.random() * 44, y: 16 + Math.random() * 14, z: -50 - Math.random() * 40 },
+      color: colors[i % colors.length],
+    });
+  }
 }
 
 function onResult(r) {
   audio.result(r.rank);
+  if (SWING_RANKS.includes(r.rank)) batter.swingAt(r.at);
   if (curPitch && HIT_RANKS.includes(r.rank)) {
     ball.launch(r.rank, r.dt, r.dy, ballPos(curPitch, r.t));
   }
+  if (r.rank === 'S') homeRun(r);
 }
 
 function onEnd(s) {
@@ -59,7 +95,12 @@ function startGame(modeKey) {
   audio.unlock();
   inTitle = false;
   curPitch = null;
+  bursts = [];
+  slowUntil = 0;
+  zoomUntil = 0;
+  fx.clear();
   ball.hide();
+  stages.set(stage);
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });
   g.on('pitch', (p) => {
     curPitch = p;
@@ -88,27 +129,46 @@ function frame() {
   frames += 1;
   if (t - fpsSince >= 1) { fps = frames; frames = 0; fpsSince = t; }
 
+  stages.update(t);
   const g = game;
   if (g) {
     g.update(t);
     const v = g.view();
     pitcher.pose(v.state, poseProgress(v));
-    if (v.state === 'SET') ball.hide();
+    if (v.state === 'SET') { ball.hide(); batter.reset(); }
     if (v.state === 'PITCH' && curPitch) ball.setPos(ballPos(curPitch, v.t));
     hud.render(v, { fps });
   } else {
     pitcher.pose('SET', 0);
   }
+  batter.update(t);
 
-  ball.update(dt);
+  // 花火の打ち上げ
+  bursts = bursts.filter((b) => {
+    if (t < b.at) return true;
+    fx.burst(b.pos, b.color);
+    return false;
+  });
+  fx.update(dt);
+
+  // ホームラン中は球をスロー、ズームする
+  const slow = t < slowUntil ? HR.slowScale : 1;
+  sc.setFovTarget(t < zoomUntil ? HR.zoomFov : CONFIG.camera.fov);
+  ball.update(dt * slow);
+
   if (inTitle && !ball.inFlight()) sc.drift(t);
   else sc.follow(ball.inFlight() ? ball.position() : null, dt);
   sc.render();
   requestAnimationFrame(frame);
 }
 
+// ?debug=1 のときだけ、ホームラン演出を外から呼べるようにする（確認用）
+if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }) };
+
 window.addEventListener('resize', () => { sc.resize(); hud.layout(); });
 sc.resize();
+stages.set(stage);
+audio.loadHomeRun(assetUrl('homerun', 'homerun.mp3'));
 bindInput(hud.windowEl, hud, () => game);
 showTitle();
 requestAnimationFrame(frame);

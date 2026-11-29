@@ -53,10 +53,31 @@ export function createAudio() {
     src.start(t, 0, sec);
   }
 
+  let homeRunBuf = null;
+
   return {
     // 最初のタップで呼ぶ（スマホの音声制限のため）
     unlock() {
       try { ensure(); } catch { /* 音が出なくても遊べる */ }
+    },
+    // ホームランの効果音を読み込む（url は mp3。失敗しても遊べる）
+    async loadHomeRun(url) {
+      try {
+        const c = ensure();
+        if (!c) return;
+        const res = await fetch(url);
+        homeRunBuf = await c.decodeAudioData(await res.arrayBuffer());
+      } catch { homeRunBuf = null; }
+    },
+    homeRun() {
+      if (!ensure() || !homeRunBuf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = homeRunBuf;
+      const g = ctx.createGain();
+      g.gain.value = A.homeRunGain;
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start();
     },
     // 投球のリリース：風切り音
     whoosh() {

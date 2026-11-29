@@ -54,6 +54,10 @@ export function createHud(root, { debug = false } = {}) {
   const rText = el('div', 'rtext', resultBox);
   const rHint = el('div', 'rhint', resultBox);
 
+  const banner = el('div', 'banner', root);
+  banner.hidden = true;
+  const flashEl = el('div', 'flash-screen', root);
+
   const dbg = el('div', 'debug', root);
   dbg.hidden = !debug;
 
@@ -154,5 +158,21 @@ export function createHud(root, { debug = false } = {}) {
     if (name === 'result') showResult(resultEl, data);
   }
 
-  return { render, toWindow, showScreen, layout, windowEl: win };
+  // 一度だけ再生するアニメーション（同じクラスを付け直して再始動する）
+  function replay(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+  function banner_(text) {
+    banner.textContent = text;
+    banner.hidden = false;
+    replay(banner, 'show');
+  }
+  function flash() {
+    flashEl.hidden = false;
+    replay(flashEl, 'show');
+  }
+
+  return { render, toWindow, showScreen, layout, banner: banner_, flash, windowEl: win };
 }

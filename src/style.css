@@ -108,3 +108,31 @@ html, body {
 .stats b { color: var(--gold); }
 .best { margin-top: 14px; font-size: 16px; }
 .best.new { color: var(--gold); font-weight: 800; }
+
+/* ---- 背景の選択 ---- */
+.stage-label { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.stages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 16px; width: min(92vw, 440px); }
+.chip {
+  appearance: none; border: 2px solid var(--white); border-radius: 999px; padding: 6px 14px;
+  background: rgba(11, 27, 58, 0.45); color: var(--white); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.chip.on { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+
+/* ---- ホームラン演出 ---- */
+.banner {
+  position: absolute; top: 22%; left: 0; right: 0; text-align: center;
+  font-size: 56px; font-weight: 900; letter-spacing: 2px; color: var(--gold);
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 213, 74, 0.6);
+  pointer-events: none; opacity: 0;
+}
+.banner.show { animation: banner 2.2s ease-out forwards; }
+@keyframes banner {
+  0% { opacity: 0; transform: scale(0.4); }
+  12% { opacity: 1; transform: scale(1.12); }
+  22% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+.flash-screen { position: absolute; inset: 0; background: #FFFFFF; opacity: 0; pointer-events: none; }
+.flash-screen.show { animation: flash 0.6s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }

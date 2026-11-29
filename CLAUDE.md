@@ -7,8 +7,8 @@
 - judge.js / pitch.js / game.js から three や DOM（document, window）を使わない
 - 1回の作業はロードマップの1フェーズだけ。先のフェーズの機能を先取りしない
 - 1ファイルは250行以内。超えそうなら分ける
-- 使ってよいパッケージは three, vite, vitest のみ。外部の画像・モデル・音声ファイルは使わない
-- 外部画像の例外はロゴ2点だけ：`public/logo.png`（タイトル画面用）と `public/icon.png`（favicon 用）
+- 使ってよいパッケージは three, vite, vitest のみ。外部の画像・モデル・音声ファイルは使わない（例外は下の3点）
+- 外部ファイルの例外は次の3点だけ：`public/logo.png`（タイトル画面用）、`public/icon.png`（favicon 用）、`public/homerun.mp3`（ホームランの効果音・ユーザー提供）
 - 座標：窓は 0〜3、y は上向き。3D はメートル、投手側が z の負
 - 時刻は秒。performance.now() / 1000 を引数で渡す
 

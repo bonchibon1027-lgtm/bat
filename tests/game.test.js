@@ -132,3 +132,23 @@ describe('game: 状態の名前', () => {
     expect(game.view().state).toBe(STATES.HIT);
   });
 });
+
+describe('game: 打球のあとに間がある', () => {
+  it('the next SET starts only after resultSec + restSec', () => {
+    const { game, pitches, results } = setup('normal');
+    game.start(0);
+    game.grab(1.5, 1.5, 0.1);
+    game.update(SET_WINDUP + 0.001);
+    const p = pitches[0];
+    game.move(p.target.x, p.target.y, SET_WINDUP + p.T);
+    game.release(SET_WINDUP + p.T);
+    expect(results).toHaveLength(1);
+    const hitAt = results[0].at;
+    const gap = CONFIG.timing.resultSec + CONFIG.timing.restSec;
+    game.update(hitAt + gap - 0.05);
+    expect(game.view().state).toBe(STATES.HIT);
+    game.update(hitAt + gap + 0.01);
+    expect(game.view().state).toBe(STATES.SET);
+    expect(game.view().index).toBe(2);
+  });
+});

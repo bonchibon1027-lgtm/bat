@@ -77,8 +77,9 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
         if (now < deadline) return;
         settle('LOOKED', { dt: null, d: null, dy: null, t: deadline - g.releaseAt }, deadline);
       } else if (g.state === STATES.HIT) {
-        if (el < T.resultSec) return;
-        const at = g.phaseStart + T.resultSec;
+        const hitSec = T.resultSec + T.restSec; // 判定・打球の後に間を取ってから次の球へ
+        if (el < hitSec) return;
+        const at = g.phaseStart + hitSec;
         if (isOver()) {
           enter(STATES.END, at);
           emit('end', summary());
