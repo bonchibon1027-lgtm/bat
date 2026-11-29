@@ -4,29 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>スカッとバット</title>
-    <style>
-      :root {
-        --sky: #87CEEB;
-      }
-      :root:not([data-theme="light"]) {
-        color-scheme: light;
-      }
-      html, body {
-        margin: 0;
-        height: 100%;
-        background: var(--sky);
-        overflow: hidden;
-      }
-      body {
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-        font-family: system-ui, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
-      }
-    </style>
+    <link rel="icon" type="image/png" href="/icon.png" />
   </head>
   <body>
-    <div id="app"></div>
+    <canvas id="scene"></canvas>
+    <div id="ui"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

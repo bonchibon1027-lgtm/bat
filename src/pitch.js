@@ -28,6 +28,13 @@ export function flightTime(index, mode) {
   return table[level];
 }
 
+// 球種：breakingFrom 球目以降に breakingRate の割合で変化球。内訳はカーブとフォークが半々
+function pickType(index, m, rng) {
+  if (m.breakingFrom == null || index < m.breakingFrom) return 'straight';
+  if (rng() >= m.breakingRate) return 'straight';
+  return rng() < 0.5 ? 'curve' : 'fork';
+}
+
 // mode は CONFIG.modes のキー（'easy' など）
 export function createPitch(index, prevCell, rng, mode) {
   const m = CONFIG.modes[mode];
@@ -44,7 +51,7 @@ export function createPitch(index, prevCell, rng, mode) {
     cell,
     target,
     T,
-    type: 'straight', // 変化球はフェーズ5で追加する
+    type: pickType(index, m, rng),
     speedKmh: Math.round(sd.base + (sd.refFlight - T) * sd.perSec),
   };
 }

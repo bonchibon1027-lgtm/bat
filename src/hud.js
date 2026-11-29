@@ -1,0 +1,158 @@
+// 3×3 窓・星・アイコン・輪・プレイ中の HUD（DOM）と画面の切り替え
+import { CONFIG } from './config.js';
+import { showTitle, showResult } from './screens.js';
+
+const W = CONFIG.window;
+const H = CONFIG.hud;
+const ST = CONFIG.star;
+const IC = CONFIG.icon;
+
+const el = (tag, cls, parent) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+// 星形の polygon（viewBox −1〜1）
+function starPolygon() {
+  const pts = [];
+  const n = H.starPoints * 2;
+  for (let i = 0; i < n; i++) {
+    const r = i % 2 === 0 ? 1 : H.starInner;
+    const a = -Math.PI / 2 + (i * Math.PI) / H.starPoints;
+    pts.push(`${(r * Math.cos(a)).toFixed(4)},${(r * Math.sin(a)).toFixed(4)}`);
+  }
+  return pts.join(' ');
+}
+
+export function createHud(root, { debug = false } = {}) {
+  root.innerHTML = '';
+  const play = el('div', 'play', root);
+
+  // ---- 3×3 窓
+  const win = el('div', 'win', play);
+  for (let i = 1; i < W.cells; i++) {
+    const pct = `${(i / W.cells) * 100}%`;
+    el('div', 'gline v', win).style.left = pct;
+    el('div', 'gline h', win).style.top = pct;
+  }
+  const ring = el('div', 'ring', win);
+  const icon = el('div', 'icon', win);
+  const star = el('div', 'star', win);
+  star.innerHTML = `<svg viewBox="-1 -1 2 2"><polygon points="${starPolygon()}" fill="${H.starColor}"/></svg>`;
+
+  // ---- 上部の HUD
+  const top = el('div', 'hud-top', play);
+  const count = el('div', 'count', top);
+  const dots = el('div', 'dots', top);
+  const score = el('div', 'score', top);
+  const combo = el('div', 'combo', top);
+  const speed = el('div', 'speed', top);
+
+  const resultBox = el('div', 'result', play);
+  const rText = el('div', 'rtext', resultBox);
+  const rHint = el('div', 'rhint', resultBox);
+
+  const dbg = el('div', 'debug', root);
+  dbg.hidden = !debug;
+
+  const titleEl = el('div', 'screen', root);
+  const resultEl = el('div', 'screen', root);
+  titleEl.hidden = true;
+  resultEl.hidden = true;
+
+  let side = 0;
+  function layout() {
+    side = Math.min(window.innerWidth * W.sizeVW, window.innerHeight * W.sizeVH);
+    win.style.width = `${side}px`;
+    win.style.height = `${side}px`;
+    win.style.bottom = `${W.bottomVH}vh`;
+  }
+  layout();
+
+  const unit = () => side / W.cells;
+  const place = (node, x, y, diam) => {
+    node.style.width = `${diam}px`;
+    node.style.height = `${diam}px`;
+    node.style.left = `${x * unit()}px`;
+    node.style.top = `${(W.cells - y) * unit()}px`;
+  };
+
+  function render(v, extra = {}) {
+    // 星：直径 0.5、ホールド中は 1.2 倍
+    const sd = ST.diameter * (v.star.held ? ST.heldScale : 1) * unit();
+    place(star, v.star.x, v.star.y, sd);
+    star.style.transform = 'translate(-50%, -50%)';
+    star.classList.toggle('held', v.star.held);
+
+    const playing = v.state === 'PITCH' && v.icon;
+    icon.hidden = !playing;
+    ring.hidden = !playing;
+    if (playing) {
+      place(icon, v.icon.x, v.icon.y, 2 * IC.radius * unit());
+      const r = v.ringR;
+      place(ring, v.icon.x, v.icon.y, 2 * r * unit());
+      ring.style.borderWidth = `${IC.ringWidth * unit()}px`;
+      ring.style.borderColor = IC.ringColor;
+      const flash = Math.abs(v.t - v.T) < CONFIG.timing.flashSec;
+      ring.classList.toggle('flash', flash);
+    }
+    icon.style.background = H.iconColor;
+    icon.style.transform = 'translate(-50%, -50%)';
+    ring.style.transform = 'translate(-50%, -50%)';
+
+    // 上部 HUD
+    const endless = v.total == null;
+    count.textContent = endless ? `${v.index} 球` : `${v.index} / ${v.total}`;
+    dots.hidden = !endless;
+    dots.textContent = endless
+      ? '●'.repeat(v.maxMisses - v.misses) + '○'.repeat(v.misses)
+      : '';
+    score.textContent = `${v.score} 点`;
+    const mult = 1 + CONFIG.combo.step * Math.min(v.combo, CONFIG.combo.max);
+    combo.textContent = v.combo > 0 ? `×${mult.toFixed(1)}` : '';
+    speed.textContent = v.speedKmh ? `${v.speedKmh} km/h` : '';
+
+    // 結果の文字（最初の 0.9 秒だけ）
+    const lr = v.lastResult;
+    rText.hidden = !(lr && v.resultTextVisible);
+    if (!rText.hidden) {
+      const def = H.resultText[lr.rank];
+      rText.textContent = def.text;
+      rText.style.color = def.color;
+      const hint = lr.dt == null ? '' : hintFor(lr.dt);
+      rHint.textContent = hint;
+      rHint.hidden = !hint;
+    }
+
+    if (debug) {
+      const f = (x, n) => (x == null ? '—' : x.toFixed(n));
+      dbg.textContent = `Δt ${f(lr?.dt, 3)}  d ${f(lr?.d, 2)}  ${lr?.rank ?? '—'}  ${extra.fps ?? ''}fps  ${v.state}`;
+    }
+  }
+
+  function hintFor(dt) {
+    if (Math.abs(dt) <= H.justSec) return H.hintLabels.just;
+    return dt < 0 ? H.hintLabels.early : H.hintLabels.late;
+  }
+
+  // 画面座標 → 窓座標（0〜3、y は上向き）
+  function toWindow(clientX, clientY) {
+    const r = win.getBoundingClientRect();
+    return {
+      x: ((clientX - r.left) / r.width) * W.cells,
+      y: (1 - (clientY - r.top) / r.height) * W.cells,
+    };
+  }
+
+  function showScreen(name, data = {}) {
+    titleEl.hidden = name !== 'title';
+    resultEl.hidden = name !== 'result';
+    play.hidden = name !== 'play';
+    if (name === 'title') showTitle(titleEl, data);
+    if (name === 'result') showResult(resultEl, data);
+  }
+
+  return { render, toWindow, showScreen, layout, windowEl: win };
+}

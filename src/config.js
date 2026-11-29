@@ -1,10 +1,11 @@
 // すべての定数はこのファイルに置く（CLAUDE.md の規則）
 export const CONFIG = {
   defaultMode: 'normal',
+  time: { msPerSec: 1000, maxFrameSec: 0.05 },
   window: { cells: 3, sizeVW: 0.86, sizeVH: 0.50, bottomVH: 3 },
   star: { home: { x: 1.5, y: 1.5 }, diameter: 0.5, grabRadius: 0.6, clampMin: -0.25, clampMax: 3.25, heldScale: 1.2 },
   icon: { radius: 0.15, ringStart: 0.60, ringMin: 0.02, ringWidth: 0.04, ringColor: '#FFD54A' },
-  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, resultTextSec: 0.9, cameraReturnSec: 0.4 },
+  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
   targetJitter: 0.35,
   judge: {
     ranks: [
@@ -21,26 +22,76 @@ export const CONFIG = {
     { min: 1000, rank: 'S' }, { min: 700, rank: 'A' }, { min: 400, rank: 'B' },
     { min: 150, rank: 'C' }, { min: 0, rank: 'D' },
   ],
+  speedDisplay: { base: 100, refFlight: 1.0, perSec: 100 },
   field: {
     releasePoint: [0, 1.75, -17.4], zoneWidth: 0.60, zoneBottom: 0.45, zoneHeight: 0.60,
     ballRadius: 0.08, fenceRadius: 100, gravity: 9.8, bounceY: 0.35, bounceXZ: 0.8,
   },
-  camera: { fov: 50, position: [0, 1.6, 3.5], lookAt: [0, 1.2, -17.4], follow: 0.10 },
+  // 打球の物理（見た目。結果はランクで確定済み）
+  hitPhys: { rollPerSec: 0.6, stopSpeed: 0.3, settleVy: 0.5, maxSec: 10, substepSec: 0.0083333 },
+  hitAngle: { perSec: 0.10, deg: 30, max: 45, foulMin: 55, foulMax: 70 },
   hitFlight: {
     S: { v: 38, theta: 30 }, A: { v: 36, theta: 20 }, B: { v: 30, theta: 15 },
     C_GROUND: { v: 20, theta: 3 }, C_FLY: { v: 22, theta: 60 }, FOUL: { v: 28, theta: 25 },
   },
+  camera: { fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 3.5], lookAt: [0, 1.2, -17.4], follow: 0.10 },
   pitchTypes: {
     straight: { offset: [0, 0], k: 1 },
     curve: { offset: [0.9, 0.9], k: 2 },
     fork: { offset: [0, 1.2], k: 3 },
   },
-  speedDisplay: { base: 100, refFlight: 1.0, perSec: 100 },
   storageKeyPrefix: 'sukattobat.highscore.',
   modes: {
     easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.10, 1.05, 1.00, 0.90, 0.80], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
     normal:  { label: 'ふつう',     pitches: 10, flightTimeByLevel: [1.00, 0.90, 0.80, 0.70, 0.60], judgeScale: 1.0, breakingFrom: 5, breakingRate: 0.5 },
     hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [0.85, 0.75, 0.65, 0.55, 0.50], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
     endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.00, flightStep: 0.02, flightMin: 0.50, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
+  },
+  scene: {
+    skyColor: '#87CEEB', maxPixelRatio: 2,
+    fog: { near: 80, far: 260 },
+    light: { hemiSky: '#FFFFFF', hemiGround: '#4E6E3A', hemi: 1.0, sun: 0.9, sunPos: [20, 40, 20] },
+    field: { size: 300, color: '#2E7D32', dirtRadius: 28, dirtColor: '#A1887F', dirtLift: 0.01 },
+    mound: { radius: 2.7, height: 0.25, z: -18.44, color: '#A1887F' },
+    plate: { width: 0.43, color: '#FFFFFF' },
+    fence: { radius: 100, height: 3, color: '#1B5E20' },
+    stand: { z: -115, width: 160, height: 30, depth: 20, color: '#546E7A' },
+    batter: { pos: [-0.7, 0, 0.3], color: '#B71C1C', opacity: 0.35, body: { radius: 0.2, length: 0.6, y: 1.1 }, head: { radius: 0.13, y: 1.7 } },
+    drift: { amp: 1.5, rate: 0.2 },
+  },
+  pitcher: {
+    pos: [0, 0.25, -18.44],
+    color: { uniform: '#1E3A8A', cap: '#111111', skin: '#F2C9A0', pants: '#E5E7EB' },
+    body: { radius: 0.18, length: 0.5, y: 1.2 },
+    head: { radius: 0.12, y: 1.8, capScale: 1.08 },
+    leg: { radius: 0.08, length: 0.55, x: 0.12, y: 0.75 },
+    arm: { radius: 0.06, length: 0.6, x: 0.22, y: 1.45 },
+    // 腕の角度は企画書どおり（後ろ −2.6、振り抜き +1.2）。three.js の回転では符号を反転して使う
+    motion: { legLift: -1.2, armBack: -2.6, armRelease: 1.2, releaseSec: 0.2 },
+  },
+  ball: { color: '#FFFFFF' },
+  hud: {
+    starColor: '#FFD54A', starPoints: 5, starInner: 0.45,
+    iconColor: '#FFFFFF', ringFlash: '#FFFFFF',
+    hintLabels: { early: '早い', just: 'ジャスト', late: '遅い' },
+    justSec: 0.04,
+    resultText: {
+      S: { text: 'クリーンヒット！', color: '#FFD54A' },
+      A: { text: '会心！', color: '#FF9800' },
+      B: { text: 'ヒット', color: '#FFFFFF' },
+      C: { text: '凡打', color: '#B0BEC5' },
+      FOUL: { text: 'ファウル', color: '#B0BEC5' },
+      MISS: { text: '空振り', color: '#B0BEC5' },
+      LOOKED: { text: '見逃し', color: '#B0BEC5' },
+    },
+  },
+  audio: {
+    gain: { wind: 0.15, S: 0.2, AB: 0.2, C: 0.2, MISS: 0.2 },
+    wind: { sec: 0.15, freq: 800, q: 1 },
+    S: { freqs: [1800, 3200], sec: 0.25 },
+    AB: { freq: 1200, sec: 0.15 },
+    C: { freq: 600, sec: 0.1 },
+    MISS: { lowpass: 300, sec: 0.2 },
+    vibrateS: 30,
   },
 };

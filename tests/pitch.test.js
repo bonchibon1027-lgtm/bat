@@ -104,3 +104,41 @@ describe('windowToWorld and ballPos', () => {
     expect(end.z).toBeCloseTo(0, 9);
   });
 });
+
+describe('breaking balls (phase 5)', () => {
+  it('no breaking balls before breakingFrom', () => {
+    const rng = createRng(11);
+    let prev = null;
+    for (let i = 1; i < CONFIG.modes.normal.breakingFrom; i++) {
+      const p = createPitch(i, prev, rng, 'normal');
+      expect(p.type).toBe('straight');
+      prev = p.cell;
+    }
+  });
+  it('mixes curve and fork at about breakingRate after breakingFrom', () => {
+    const rng = createRng(5);
+    let prev = null;
+    let broken = 0;
+    let curve = 0;
+    let fork = 0;
+    const n = 4000;
+    for (let i = 0; i < n; i++) {
+      const p = createPitch(10, prev, rng, 'hard');
+      prev = p.cell;
+      if (p.type !== 'straight') broken += 1;
+      if (p.type === 'curve') curve += 1;
+      if (p.type === 'fork') fork += 1;
+    }
+    expect(broken / n).toBeCloseTo(CONFIG.modes.hard.breakingRate, 1);
+    expect(Math.abs(curve - fork) / broken).toBeLessThan(0.1);
+  });
+  it('curve starts offset and ends on the target', () => {
+    const rng = createRng(2);
+    const p = { ...createPitch(1, null, rng, 'normal'), type: 'curve' };
+    const start = iconPos(p, 0);
+    const end = iconPos(p, p.T);
+    expect(start.x).toBeCloseTo(p.target.x + CONFIG.pitchTypes.curve.offset[0], 9);
+    expect(end.x).toBeCloseTo(p.target.x, 9);
+    expect(end.y).toBeCloseTo(p.target.y, 9);
+  });
+});

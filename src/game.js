@@ -75,7 +75,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
       } else if (g.state === STATES.PITCH) {
         const deadline = g.releaseAt + g.pitch.T + T.swingWindowSec;
         if (now < deadline) return;
-        settle('LOOKED', { dt: null, d: null, dy: null }, deadline);
+        settle('LOOKED', { dt: null, d: null, dy: null, t: deadline - g.releaseAt }, deadline);
       } else if (g.state === STATES.HIT) {
         if (el < T.resultSec) return;
         const at = g.phaseStart + T.resultSec;
@@ -148,7 +148,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
       const d = dist(g.star, icon);
       const dy = g.star.y - icon.y;
       const rank = judge({ held: true, dt, d, scale: m.judgeScale });
-      settle(rank, { dt, d, dy }, now);
+      settle(rank, { dt, d, dy, t }, now);
     },
 
     view() {
@@ -167,6 +167,9 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
         homeRuns: g.homeRuns,
         speedKmh: g.pitch?.speedKmh ?? null,
         star: { ...g.star, held: g.held },
+        T: g.pitch?.T ?? null,
+        t: pitching ? t : null,
+        phaseEl: g.now - g.phaseStart,
         icon: pitching ? iconPos(g.pitch, t) : null,
         ringR: pitching ? ringRadius(t, g.pitch.T) : null,
         target: g.pitch?.target ?? null,
