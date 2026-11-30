@@ -30,6 +30,7 @@ export function createScene(canvas) {
   let override = null; // 確認用の固定カメラ [位置, 注視点]
   const steady = camera.position.clone(); // 揺れを足す前のカメラ位置
   const shake = { amp: 0, sec: 1, left: 0 };
+  let cinema = null; // 外野カメラの位置（あるあいだ、カメラはそこへ動き、球を見続ける）
 
   function resize() {
     const w = renderer.domElement.clientWidth || window.innerWidth;
@@ -48,6 +49,14 @@ export function createScene(canvas) {
     // 注視点を寄せる（target があれば 10%、なければ基準へ戻す）。位置も基準へ戻す
     follow(target, dt) {
       if (override) { this.applyOverride(); return; }
+      if (cinema) {
+        camera.position.lerp(cinema, C.cinemaMove);
+        // 球そのものより少し下を見る（空ばかりにならず、スタンドも映る）
+        if (target) look.lerp(new THREE.Vector3(target.x, target.y * C.cinemaLookY, target.z), C.cinemaLook);
+        this.fovStep(dt);
+        camera.lookAt(look);
+        return;
+      }
       const k = Math.min(1, dt / CONFIG.timing.cameraReturnSec);
       if (target) {
         look.lerp(new THREE.Vector3(target.x, target.y, target.z), C.follow);
@@ -69,6 +78,11 @@ export function createScene(canvas) {
       }
       this.fovStep(dt);
       camera.lookAt(look);
+    },
+    // 外野カメラ：位置を渡すと動き始め、null で解除（今の位置から基準へなめらかに戻る）
+    setCinema(pos) {
+      if (!pos) steady.copy(camera.position);
+      cinema = pos ? pos.clone() : null;
     },
     // 画面を揺らす（amp: m、sec: 秒）
     shake(amp, sec) { shake.amp = amp; shake.sec = sec; shake.left = sec; },

@@ -1,12 +1,13 @@
 # クレジット
 
-このゲームの音は、次の素材を使っています。**CC BY 4.0** の素材は、作者名・ライセンスの表示が条件です。
+このゲームの音は、次の素材を使っています。**CC BY 4.0 / 3.0** の素材は、作者名・ライセンスの表示が条件です。
 
 | 用途 | 素材 | 作者 | ライセンス | 改変 |
 |---|---|---|---|---|
 | 観客の歓声・球場の環境音 | [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) | Gregor Quendel | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 切り出し・フェード・ループ化・音量調整 |
 | 実況の声（ストライク・三振・新記録・おめでとう） | [Announcer Voice Pack (Sports, Female)](https://opengameart.org/content/announcer-voice-pack-sports-female) | WinterWalrus | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
 | ハイスコア更新のジングル | [Video Game Cheerful Ending](https://opengameart.org/content/video-game-cheerful-ending) | Almitory | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
+| BGM（プレイ中） | [Ballpark](https://opengameart.org/content/ballpark-0) | James Catania (jamescatania1) — music by James Catania | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | ループ化・音量調整 |
 | 素振りの音 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
 | 花火の音 | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
 | 公園・河原の環境音 | [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し・ループ化 |

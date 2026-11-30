@@ -75,36 +75,56 @@ export function createAudio() {
     return true;
   }
 
-  // 環境音のループ：同時に 1 つだけ。切り替えるときは前のをフェードアウトする
-  let amb = null; // { name, src, gain }
-  function stopAmbience(fadeSec = A.ambience.fadeOutSec) {
-    if (!amb) return;
-    const { src, gain } = amb;
-    const t = ctx.currentTime;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setValueAtTime(gain.gain.value, t);
-    gain.gain.linearRampToValueAtTime(0, t + fadeSec);
-    src.stop(t + fadeSec + 0.05);
-    amb = null;
+  // ループ再生の 1 チャンネル（環境音と BGM で 1 つずつ）。同時に 1 つだけ。切り替えるときは前のをフェードアウトする
+  function loopChannel(fadeInSec, fadeOutSec) {
+    let cur = null; // { name, src, gain, base }
+    function stop(fade = fadeOutSec) {
+      if (!cur) return;
+      const { src, gain } = cur;
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + fade);
+      src.stop(t + fade + 0.05);
+      cur = null;
+    }
+    function start(name, gainValue) {
+      if (!ensure() || !buffers[name]) return false;
+      if (cur && cur.name === name) return true;
+      stop();
+      const src = ctx.createBufferSource();
+      src.buffer = buffers[name];
+      src.loop = true;
+      const gain = ctx.createGain();
+      const t = ctx.currentTime;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(gainValue, t + fadeInSec);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(t);
+      cur = { name, src, gain, base: gainValue };
+      log.push({ name: name + ' (loop)', gain: gainValue, rate: 1, at: +t.toFixed(2) });
+      return true;
+    }
+    // 音量を base の mult 倍へ sec 秒で動かす（ホームランの間だけ BGM を下げる、など）
+    function level(mult, sec) {
+      if (!cur) return;
+      const g = cur.gain.gain;
+      const t = ctx.currentTime;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(cur.base * mult, t + sec);
+    }
+    return { start, stop, level };
   }
-  function startAmbience(name, gainValue) {
-    if (!ensure() || !buffers[name]) return false;
-    if (amb && amb.name === name) return true;
-    stopAmbience();
-    const src = ctx.createBufferSource();
-    src.buffer = buffers[name];
-    src.loop = true;
-    const gain = ctx.createGain();
-    const t = ctx.currentTime;
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(gainValue, t + A.ambience.fadeInSec);
-    src.connect(gain);
-    gain.connect(ctx.destination);
-    src.start(t);
-    amb = { name, src, gain };
-    log.push({ name: name + ' (loop)', gain: gainValue, rate: 1, at: +t.toFixed(2) });
-    return true;
-  }
+  let ambCh = null;
+  let bgmCh = null;
+  const channels = () => {
+    if (!ambCh) {
+      ambCh = loopChannel(A.ambience.fadeInSec, A.ambience.fadeOutSec);
+      bgmCh = loopChannel(A.bgm.fadeInSec, A.bgm.fadeOutSec);
+    }
+  };
 
   return {
     // 最初のタップで呼ぶ（スマホの音声制限のため）
@@ -130,8 +150,12 @@ export function createAudio() {
       return playBuffer(name, gainValue, rate, delay);
     },
     has: (name) => Boolean(buffers[name]),
-    startAmbience,
-    stopAmbience() { if (ctx) stopAmbience(); },
+    startAmbience(name, g) { if (!ensure()) return false; channels(); return ambCh.start(name, g); },
+    stopAmbience() { if (ctx) { channels(); ambCh.stop(); } },
+    startBgm(name, g) { if (!ensure()) return false; channels(); return bgmCh.start(name, g); },
+    stopBgm() { if (ctx) { channels(); bgmCh.stop(); } },
+    // BGM の音量を、元の mult 倍へ sec 秒で動かす
+    bgmLevel(mult, sec) { if (ctx) { channels(); bgmCh.level(mult, sec); } },
     homeRun() {
       if (!ensure()) return;
       playBuffer('homerun', A.homeRunGain);

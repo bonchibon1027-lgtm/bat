@@ -35,6 +35,8 @@ export function createStageManager(scene) {
   return {
     set,
     update(t) { if (current && current.update) current.update(t); },
+    // 当たりに合わせた背景の反応（球場だけ：観客が跳ねる・電光掲示板）。t は秒
+    react(kind, data, t) { if (current && current.react) current.react(kind, data, t); },
     get key() { return key; },
   };
 }

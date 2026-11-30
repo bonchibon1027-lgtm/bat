@@ -54,6 +54,8 @@ export function createHud(root, { debug = false } = {}) {
   const rText = el('div', 'rtext', resultBox);
   const rHint = el('div', 'rhint', resultBox);
   const rPts = el('div', 'rpts', resultBox);
+  const comboPop = el('div', 'combo-pop', play);
+  comboPop.hidden = true;
   const nextHint = el('div', 'next-hint', play);
   nextHint.textContent = 'タップで次へ ▶';
 
@@ -69,6 +71,12 @@ export function createHud(root, { debug = false } = {}) {
   titleEl.hidden = true;
   resultEl.hidden = true;
 
+  // 一度だけ再生するアニメーション（同じクラスを付け直して再始動する）
+  function replay(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
   let side = 0;
   function layout() {
     side = Math.min(window.innerWidth * W.sizeVW, window.innerHeight * W.sizeVH);
@@ -85,6 +93,35 @@ export function createHud(root, { debug = false } = {}) {
     node.style.left = `${x * unit()}px`;
     node.style.top = `${(W.cells - y) * unit()}px`;
   };
+
+  // 窓の中で星がはじける（x, y は窓座標）
+  function starBurst(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      const sp = el('i', 'spark', win);
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const r = (0.7 + Math.random() * 0.9) * unit();
+      sp.style.left = `${x * unit()}px`;
+      sp.style.top = `${(W.cells - y) * unit()}px`;
+      sp.style.setProperty('--dx', `${Math.cos(a) * r}px`);
+      sp.style.setProperty('--dy', `${-Math.sin(a) * r}px`);
+      sp.style.background = color;
+      sp.addEventListener('animationend', () => sp.remove());
+    }
+  }
+
+  // 新しい結果が出た瞬間だけ呼ばれる：文字をはねさせ、得点・コンボ・星のはじけを出す
+  let seenAt = null;
+  function onNewResult(v, lr) {
+    replay(rText, 'pop');
+    replay(rPts, 'float');
+    const n = H.starBurst[lr.rank] ?? 0;
+    if (n > 0 && lr.sx != null) starBurst(lr.sx, lr.sy, n, H.resultText[lr.rank].color);
+    if (v.combo >= H.comboFrom) {
+      comboPop.textContent = `${v.combo} COMBO!`;
+      comboPop.hidden = false;
+      replay(comboPop, 'show');
+    }
+  }
 
   function render(v, extra = {}) {
     // 星：直径 0.5、ホールド中は 1.2 倍
@@ -126,6 +163,8 @@ export function createHud(root, { debug = false } = {}) {
 
     // 結果の文字（最初の 0.9 秒だけ）
     const lr = v.lastResult;
+    if (lr && lr.at !== seenAt) { seenAt = lr.at; onNewResult(v, lr); }
+    if (!lr) seenAt = null;
     rText.hidden = !(lr && v.resultTextVisible);
     if (rText.hidden) { rHint.hidden = true; rPts.hidden = true; } // 結果の文字と一緒に消す
     if (!rText.hidden) {
@@ -167,12 +206,6 @@ export function createHud(root, { debug = false } = {}) {
     if (name === 'result') showResult(resultEl, data);
   }
 
-  // 一度だけ再生するアニメーション（同じクラスを付け直して再始動する）
-  function replay(node, cls) {
-    node.classList.remove(cls);
-    void node.offsetWidth;
-    node.classList.add(cls);
-  }
   function banner_(text) {
     banner.textContent = text;
     banner.hidden = false;
@@ -183,5 +216,5 @@ export function createHud(root, { debug = false } = {}) {
     replay(flashEl, 'show');
   }
 
-  return { render, toWindow, showScreen, layout, banner: banner_, flash, windowEl: win };
+  return { render, toWindow, showScreen, layout, banner: banner_, flash, celebrate: onNewResult, windowEl: win };
 }

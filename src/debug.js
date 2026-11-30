@@ -15,7 +15,7 @@ const CAMS = {
   armP: [[-0.6, 1.55, -1.4], [-0.78, 1.25, 0.12]],
 };
 
-export function installDebug({ params, debug, sc, batter, audio, now, homeRun, onContact, curPitch, stopLeft }) {
+export function installDebug({ params, debug, sc, batter, audio, hud, now, homeRun, onContact, curPitch, stopLeft }) {
   const cam = CAMS[params.get('cam')];
   if (cam) sc.setOverride(...cam);
   if (!debug) return;
@@ -25,13 +25,16 @@ export function installDebug({ params, debug, sc, batter, audio, now, homeRun, o
     resetSwing: () => batter.reset(),
     swingAt: (progress) => batter.setDebugProgress(progress),
     info: () => sc.info(),
-    // 投球中に呼ぶと、その場でホームランのミートを起こす（ヒットストップの確認用）
-    fakeHomeRun: () => {
+    // 投球中に呼ぶと、その場で指定ランクのミートを起こす（演出の確認用）
+    fakeContact: (rank = 'S', combo = 0) => {
       const at = now();
       const p = curPitch();
       batter.swing(at);
-      onContact({ r: { rank: 'S', at, t: p ? p.T : 0, dt: 0, dy: 0 }, delay: 0, combo: 0 });
+      onContact({ r: { rank, at, t: p ? p.T : 0, dt: 0.02, dy: 0 }, delay: 0, combo });
     },
+    fakeHomeRun: () => window.__dbg.fakeContact('S'),
+    // 結果が出たときの画面演出（星のはじけ・文字のはね・得点・コンボ）を直接起こす
+    celebrate: (rank, combo, sx = 1.5, sy = 1.5) => hud.celebrate({ combo }, { rank, sx, sy }),
     stopUntil: stopLeft,
     sounds: () => audio.loaded(),
     soundLog: () => audio.log(),

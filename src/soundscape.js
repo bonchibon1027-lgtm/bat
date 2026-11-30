@@ -12,7 +12,7 @@ const SWING_NAMES = ['swing1', 'swing2'];
 const FIREWORK_NAMES = ['firework1', 'firework2', 'firework3'];
 
 export function createSoundscape(audio) {
-  let pitch = null;      // 今の球 { releaseAt, T }
+  let pitch = null;      // 今の球 { releaseAt, T, speedKmh }
   let mittDone = false;  // この球でミットの音を鳴らしたか
   let hitThisPitch = false;
   let profile = A.reaction.stadium; // 今の背景の観客の反応
@@ -21,7 +21,10 @@ export function createSoundscape(audio) {
   function mitt(delay = 0) {
     if (mittDone) return;
     mittDone = true;
-    audio.play('mitt', V.mitt, around(1, 0.05), delay);
+    // 速い球ほど、強く少し高い音で
+    const m = A.mittSpeed;
+    const k = pitch ? Math.min(1, Math.max(0, (pitch.speedKmh - m.minKmh) / (m.maxKmh - m.minKmh))) : 0.5;
+    audio.play('mitt', V.mitt * (m.gainMin + (m.gainMax - m.gainMin) * k), around(m.rateMin + (m.rateMax - m.rateMin) * k, 0.02), delay);
   }
 
   // 観客の音を重ねて鳴らす（背景ごとの表 A.reaction から）
@@ -39,13 +42,19 @@ export function createSoundscape(audio) {
     enterStage(stage) {
       profile = A.reaction[stage];
       audio.startAmbience(A.ambience.byStage[stage], A.ambience.vol[stage]);
+      if (A.bgm.file) audio.startBgm(A.bgm.file, A.bgm.vol);
     },
-    leave() { audio.stopAmbience(); },
+    leave() { audio.stopAmbience(); audio.stopBgm(); },
+    // ホームランの間だけ BGM を下げる（歓声と打球音を聞かせる）
+    duckBgm() {
+      audio.bgmLevel(A.bgm.duckMult, A.bgm.duckSec);
+      setTimeout(() => audio.bgmLevel(1, A.bgm.fadeInSec), A.bgm.duckHoldSec * CONFIG.time.msPerSec);
+    },
     click() { audio.play('click', V.click); },
     firework() { audio.play(pick(FIREWORK_NAMES), V.firework * profile.firework, around(1, 0.12)); },
 
     onPitch(p) {
-      pitch = { releaseAt: p.releaseAt, T: p.T };
+      pitch = { releaseAt: p.releaseAt, T: p.T, speedKmh: p.speedKmh };
       mittDone = false;
       hitThisPitch = false;
     },
@@ -97,6 +106,7 @@ export function createSoundscape(audio) {
     // ゲームが終わった（rank: 10 球モードの終了ランク、endless は null）
     onEnd(summary, isNew) {
       audio.stopAmbience();
+      audio.stopBgm();
       if (summary.rank == null) {
         audio.play('voice_strikeout', V.voice, 1, 0.2);
         return;

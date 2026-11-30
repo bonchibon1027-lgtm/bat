@@ -149,3 +149,31 @@ html, body {
 .card.credits .mode-name { text-align: center; }
 
 .rpts { font-size: 22px; font-weight: 800; color: var(--gold); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); margin-top: 2px; }
+
+/* ---- 結果の文字のはね・得点の浮かび上がり・コンボ・星のはじけ ---- */
+.rtext.pop { animation: pop 0.38s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.rpts.float { animation: floatUp 0.9s ease-out both; }
+@keyframes floatUp { 0% { transform: translateY(14px) scale(0.7); opacity: 0; } 25% { transform: translateY(0) scale(1.15); opacity: 1; } 100% { transform: translateY(-16px) scale(1); opacity: 1; } }
+.combo-pop {
+  position: absolute; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; opacity: 0;
+  font-size: 30px; font-weight: 900; font-style: italic; color: #FF7043;
+  text-shadow: 0 2px 0 #FFF, 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.combo-pop.show { animation: comboPop 1.1s ease-out forwards; }
+@keyframes comboPop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-6deg); }
+  15% { opacity: 1; transform: scale(1.25) rotate(-3deg); }
+  30% { transform: scale(1) rotate(-3deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px) rotate(-3deg); }
+}
+.spark {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; pointer-events: none;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation: sparkFly 0.65s ease-out forwards;
+}
+@keyframes sparkFly {
+  0% { transform: translate(0, 0) scale(1.8) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(260deg); opacity: 0; }
+}

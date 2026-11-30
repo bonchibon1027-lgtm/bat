@@ -8,6 +8,23 @@ const MAX = 800;
 const COLORS = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
 
 // opts: size（粒の大きさ）/ speed（勢いの倍率）/ sec（粒が消えるまで）。花火と火花で使い分ける
+// 丸くぼかした光の粒（四角い点にならないように）
+let dotTex = null;
+function softDot() {
+  if (dotTex) return dotTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.7)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  dotTex = new THREE.CanvasTexture(c);
+  return dotTex;
+}
+
 export function createFx(scene, opts = {}) {
   const size = opts.size ?? 0.9;
   const speedScale = opts.speed ?? 1;
@@ -18,7 +35,7 @@ export function createFx(scene, opts = {}) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.PointsMaterial({
-    size, vertexColors: true, transparent: true,
+    size, map: softDot(), alphaTest: 0.01, vertexColors: true, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, fog: false,
   });
   const points = new THREE.Points(geo, mat);

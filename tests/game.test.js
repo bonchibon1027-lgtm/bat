@@ -190,3 +190,23 @@ describe('game: 打球のあとの待ちを飛ばす', () => {
     expect(t).toBeLessThan(3 * (CONFIG.timing.setSec + CONFIG.timing.windupSec + 1 + 0.25 + 0.5));
   });
 });
+
+describe('game: 結果に星の位置が入る', () => {
+  it('result carries where the star was released (for the star burst)', () => {
+    const { game, pitches, results } = setup('normal');
+    game.start(0);
+    game.grab(1.5, 1.5, 0.1);
+    game.update(SET_WINDUP + 0.001);
+    const p = pitches[0];
+    game.move(p.target.x, p.target.y, SET_WINDUP + p.T);
+    game.release(SET_WINDUP + p.T);
+    expect(results[0].sx).toBeCloseTo(p.target.x, 9);
+    expect(results[0].sy).toBeCloseTo(p.target.y, 9);
+  });
+  it('a looked pitch has no star position', () => {
+    const { game, results } = setup('normal');
+    game.start(0);
+    stepUntil(game, () => results.length === 1, 0, 10);
+    expect(results[0].sx).toBeNull();
+  });
+});

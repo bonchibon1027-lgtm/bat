@@ -35,7 +35,7 @@ export const CONFIG = {
     S: { v: 38, theta: 30 }, A: { v: 36, theta: 20 }, B: { v: 30, theta: 15 },
     C_GROUND: { v: 20, theta: 3 }, C_FLY: { v: 22, theta: 60 }, FOUL: { v: 28, theta: 25 },
   },
-  camera: { fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 3.5], lookAt: [0, 1.2, -17.4], follow: 0.10 },
+  camera: { fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 3.5], lookAt: [0, 1.2, -17.4], follow: 0.10, cinemaMove: 0.12, cinemaLook: 0.35, cinemaLookY: 0.62 },
   pitchTypes: {
     straight: { offset: [0, 0], k: 1 },
     curve: { offset: [0.9, 0.9], k: 2 },
@@ -129,17 +129,21 @@ export const CONFIG = {
   // 当たった瞬間の火花（大きさ・勢い・時間）と、ランクごとの色・数・画面の揺れ
   impact: {
     size: 0.07, speed: 0.2, sec: 0.55,
-    S: { color: '#FFD54A', count: 70, shakeAmp: 0, shakeSec: 0 },
-    A: { color: '#FF9800', count: 44, shakeAmp: 0.028, shakeSec: 0.22 },
-    B: { color: '#FFFFFF', count: 28, shakeAmp: 0.014, shakeSec: 0.16 },
-    C: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0 },
-    FOUL: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0 },
+    trail: { size: 0.26, sec: 0.5, perFrame: 2 }, // 打球の光の尾
+    S: { color: '#FFD54A', count: 70, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
+    A: { color: '#FF9800', count: 44, shakeAmp: 0.028, shakeSec: 0.22, hitStop: 0.07, crowd: 0.55 },
+    B: { color: '#FFFFFF', count: 28, shakeAmp: 0.014, shakeSec: 0.16, hitStop: 0.04, crowd: 0.3 },
+    C: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
+    FOUL: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
   },
   hud: {
     starColor: '#FFD54A', starPoints: 5, starInner: 0.45,
     iconColor: '#FFFFFF', ringFlash: '#FFFFFF',
     hintLabels: { early: '早い', just: 'ジャスト', late: '遅い' },
     justSec: 0.04,
+    // 窓の中で星がはじける粒の数（ランクごと）と、コンボ表示を出す連続数
+    starBurst: { S: 16, A: 9, B: 5 },
+    comboFrom: 3,
     resultText: {
       S: { text: 'クリーンヒット！', color: '#FFD54A' },
       A: { text: '会心！', color: '#FF9800' },
@@ -168,6 +172,7 @@ export const CONFIG = {
     files: [
       'swing1', 'swing2', 'mitt', 'groan', 'cheer_big', 'cheer_small', 'applause',
       'amb_stadium', 'amb_cage', 'amb_river', 'amb_park', 'amb_city',
+      'bgm',
       'claps_few', 'groan_few', 'voice_homerun_ja', 'voice_homerun_en',
       'voice_strike', 'voice_strikeout', 'voice_newrecord', 'voice_congrats',
       'click', 'just', 'combo', 'result', 'record', 'firework1', 'firework2', 'firework3',
@@ -177,6 +182,10 @@ export const CONFIG = {
       swing: 0.7, mitt: 0.95, homeRunVoice: 0.85,
       voice: 0.7, click: 0.55, just: 0.5, combo: 0.45, result: 0.6, record: 0.7, firework: 0.5,
     },
+    // BGM（プレイ中ずっと流す）。ホームランの間は duckMult 倍に下げる。file が null なら流さない
+    bgm: { file: 'bgm', vol: 0.2, fadeInSec: 2.0, fadeOutSec: 1.2, duckMult: 0.35, duckSec: 0.3, duckHoldSec: 2.6 },
+    // 球速とミットの音：球速が速いほど強く・少し高く。minKmh〜maxKmh を gain / rate の範囲に当てはめる
+    mittSpeed: { minKmh: 90, maxKmh: 150, gainMin: 0.65, gainMax: 1.15, rateMin: 0.93, rateMax: 1.07 },
     // 背景ごとの環境音（ループ）と音量。フェードイン・アウトの秒数
     ambience: {
       byStage: { stadium: 'amb_stadium', cage: 'amb_cage', river: 'amb_river', park: 'amb_park', rooftop: 'amb_city' },
@@ -210,6 +219,8 @@ export const CONFIG = {
       label: '球場', sky: ['#2C6FBF', '#CFE8FF'], ground: '#2E7D32', infield: '#A1887F',
       wall: '#1B5E20', stand: '#607D8B', seat: ['#E53935', '#1E88E5', '#FDD835', '#F5F5F5', '#8E24AA'],
       tower: '#CFD8DC', roof: '#37474F', dugout: '#546E7A',
+      // ホームランの打球が startDist(m) まで飛んだら、camDist(m) の高さ camY の外野から追う。球が camDist+passMargin を越えたら戻す
+      cinema: { startDist: 52, camDist: 86, camY: 4.5, passMargin: 6, fov: 32 },
     },
     cage: {
       label: 'バッセン', sky: ['#1A1D26', '#2D3340'], ground: '#4A4F59', mat: '#2E7D32',

@@ -85,7 +85,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
       } else if (g.state === STATES.PITCH) {
         const deadline = g.releaseAt + g.pitch.T + T.swingWindowSec;
         if (now < deadline) return;
-        settle('LOOKED', { dt: null, d: null, dy: null, t: deadline - g.releaseAt }, deadline);
+        settle('LOOKED', { dt: null, d: null, dy: null, t: deadline - g.releaseAt, sx: null, sy: null }, deadline);
       } else if (g.state === STATES.HIT) {
         const hitSec = T.resultSec + T.restSec; // 判定・打球の後に間を取ってから次の球へ
         if (el < hitSec) return;
@@ -161,7 +161,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
       const d = dist(g.star, icon);
       const dy = g.star.y - icon.y;
       const rank = judge({ held: true, dt, d, scale: m.judgeScale });
-      settle(rank, { dt, d, dy, t }, now);
+      settle(rank, { dt, d, dy, t, sx: g.star.x, sy: g.star.y }, now);
     },
 
     view() {

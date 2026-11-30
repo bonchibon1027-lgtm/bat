@@ -2,7 +2,9 @@
 // 角度は本塁を中心に測る（three の円柱と同じく x = r·sinθ, z = r·cosθ。センター方向が θ = π）
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { mat, box, cyl, plane, skyDome, cloud, canvasTexture, add, addPitchingBase } from './common.js';
+import { mat, box, cyl, plane, skyDome, cloud, canvasTexture, addPitchingBase } from './common.js';
+import { buildCrowd } from './crowd.js';
+import { buildBoard } from './board.js';
 
 const FENCE = CONFIG.field.fenceRadius;
 const FAIR0 = Math.PI * 0.75;   // 右翼ポール側（三塁側から見て）
@@ -132,23 +134,8 @@ function stands(root, c) {
       root.add(ring);
     }
   });
-  // 観客（段の上に並ぶ人）
-  const n = 2400;
-  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, 0.85, 5), mat('#FFFFFF'), n);
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const col = new THREE.Color();
-  const shirts = ['#E53935', '#FFFFFF', '#1E88E5', '#FDD835', '#212121', '#FB8C00', '#43A047', '#F06292'];
-  for (let i = 0; i < n; i++) {
-    const t = tiers[i % tiers.length];
-    const th = a0 + Math.random() * len;
-    const r = t.r + 0.8 + Math.random() * 3.6;
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), th + Math.PI);
-    m4.compose(new THREE.Vector3(Math.sin(th) * r, t.y + 0.45, Math.cos(th) * r), q, new THREE.Vector3(1, 1, 1));
-    im.setMatrixAt(i, m4);
-    im.setColorAt(i, col.set(shirts[Math.floor(Math.random() * shirts.length)]));
-  }
-  root.add(im);
+  // 観客（段の上に並ぶ人。当たりに合わせて跳ねる）
+  const crowd = buildCrowd(root, tiers, a0, len);
   // 屋根（上段の上にかぶさる）
   const roof = new THREE.Mesh(new THREE.RingGeometry(FENCE + 50, FENCE + 75, 96, 1, a0 - Math.PI / 2, len), mat(c.roof, { side: THREE.DoubleSide }));
   roof.rotation.x = -Math.PI / 2;
@@ -159,6 +146,7 @@ function stands(root, c) {
     const th = a0 + (i / 6) * len;
     cyl(root, 0.5, 0.5, 44, '#78909C', Math.sin(th) * (FENCE + 72), 22, Math.cos(th) * (FENCE + 72), 8);
   }
+  return crowd;
 }
 
 // 照明塔：鉄柱＋発光するライトの格子
@@ -178,27 +166,6 @@ function lights(root, c) {
   });
 }
 
-function scoreboard(root) {
-  const board = canvasTexture(1024, 400, (g, w, h) => {
-    g.fillStyle = '#0B0F14'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#37474F'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
-    g.fillStyle = '#FFFFFF'; g.font = 'bold 40px monospace'; g.textAlign = 'left';
-    ['VISITOR', 'HOME'].forEach((t, i) => g.fillText(t, 40, 130 + i * 80));
-    g.textAlign = 'center';
-    for (let k = 1; k <= 9; k++) {
-      g.fillStyle = '#9E9E9E'; g.fillText(String(k), 260 + k * 62, 60);
-      g.fillStyle = '#FFD54A'; g.fillText('0', 260 + k * 62, 130); g.fillText(k < 9 ? '0' : '', 260 + k * 62, 210);
-    }
-    g.fillStyle = '#7CFC00'; g.font = 'bold 46px monospace';
-    g.fillText('B ●●○   S ●○   O ●○', w / 2, 330);
-  });
-  const z = -(FENCE + 82);
-  box(root, 46, 20, 2, '#263238', 0, 52, z);
-  add(root, new THREE.Mesh(new THREE.PlaneGeometry(42, 16.5), mat('#FFFFFF', { map: board, emissive: '#FFFFFF', emissiveMap: board, emissiveIntensity: 0.65 })), 0, 52, z + 1.05);
-  cyl(root, 0.8, 0.8, 42, '#455A64', -14, 21, z, 8);
-  cyl(root, 0.8, 0.8, 42, '#455A64', 14, 21, z, 8);
-}
-
 export function buildStadium(c) {
   const root = new THREE.Group();
   skyDome(root, c.sky[0], c.sky[1]);
@@ -206,9 +173,9 @@ export function buildStadium(c) {
   cloud(root, 130, 105, -260, 3);
   field(root, c);
   wall(root, c);
-  stands(root, c);
+  const crowd = stands(root, c);
   lights(root, c);
-  scoreboard(root);
+  const board = buildBoard(root, -(FENCE + 82));
   // ダグアウト（一塁・三塁側のファウルゾーン、屋根つき）
   [1, -1].forEach((s) => {
     const g = new THREE.Group();
@@ -219,5 +186,14 @@ export function buildStadium(c) {
     g.rotation.y = (s * Math.PI) / 4;
     root.add(g);
   });
-  return { root, update() {} };
+  return {
+    root,
+    update(t) { crowd.update(t); board.update(t); },
+    // kind: 'hit'（A/B の当たり）/ 'homerun' / 'score'
+    react(kind, data, t) {
+      if (kind === 'hit') crowd.react(data.level);
+      if (kind === 'homerun') { crowd.react(1, 3); board.homerun(t); }
+      if (kind === 'score') board.setScore(data);
+    },
+  };
 }
