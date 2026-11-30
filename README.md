@@ -36,4 +36,4 @@ URL に `?debug=1` を付けると、右上にずれ（Δt・d）・ランク・
 - `src/config.js` … 数値と設定
 - `docs/spec.md` … 企画書、`docs/progress.md` … 作業の記録
 
-技術：Vite + JavaScript + Three.js + Vitest。3D モデル・音はコードで作っています（ロゴ 2 点とホームランの効果音のみファイル）。
+技術：Vite + JavaScript + Three.js + Vitest。3D モデルはコードで作っています。音は、フリー素材（CC0 / CC BY 4.0）の効果音・環境音・声と、コードで合成した音を使っています。素材の出典とライセンスは [CREDITS.md](CREDITS.md) とゲーム内のタイトル画面「クレジット」に載せています。

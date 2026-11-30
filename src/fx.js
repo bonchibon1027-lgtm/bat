@@ -7,14 +7,18 @@ const G = CONFIG.field.gravity;
 const MAX = 800;
 const COLORS = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
 
-export function createFx(scene) {
+// opts: size（粒の大きさ）/ speed（勢いの倍率）/ sec（粒が消えるまで）。花火と火花で使い分ける
+export function createFx(scene, opts = {}) {
+  const size = opts.size ?? 0.9;
+  const speedScale = opts.speed ?? 1;
+  const lifeSec = opts.sec ?? H.fxSec;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(MAX * 3);
   const col = new Float32Array(MAX * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.PointsMaterial({
-    size: 0.9, vertexColors: true, transparent: true,
+    size, vertexColors: true, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, fog: false,
   });
   const points = new THREE.Points(geo, mat);
@@ -28,21 +32,21 @@ export function createFx(scene) {
   let next = 0;
 
   // center の位置で花火を打ち上げる（count 粒）
-  function burst(center, color) {
+  function burst(center, color, count = H.burstCount) {
     c.set(color);
-    for (let i = 0; i < H.burstCount; i++) {
+    for (let i = 0; i < count; i++) {
       const id = next;
       next = (next + 1) % MAX;
       const u = Math.random() * 2 - 1;
       const a = Math.random() * Math.PI * 2;
       const s = Math.sqrt(1 - u * u);
-      const speed = 6 + Math.random() * 8;
+      const speed = (6 + Math.random() * 8) * speedScale;
       pos.set([center.x, center.y, center.z], id * 3);
       vel[id * 3] = s * Math.cos(a) * speed;
       vel[id * 3 + 1] = u * speed;
       vel[id * 3 + 2] = s * Math.sin(a) * speed;
       tint[id * 3] = c.r; tint[id * 3 + 1] = c.g; tint[id * 3 + 2] = c.b;
-      life[id] = H.fxSec * (0.6 + Math.random() * 0.4);
+      life[id] = lifeSec * (0.6 + Math.random() * 0.4);
     }
   }
 
@@ -57,7 +61,7 @@ export function createFx(scene) {
       pos[i * 3] += vel[i * 3] * dt;
       pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
       pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
-      const k = Math.max(0, life[i] / H.fxSec);
+      const k = Math.max(0, life[i] / lifeSec);
       col[i * 3] = tint[i * 3] * k;
       col[i * 3 + 1] = tint[i * 3 + 1] * k;
       col[i * 3 + 2] = tint[i * 3 + 2] * k;

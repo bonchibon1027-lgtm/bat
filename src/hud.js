@@ -53,6 +53,7 @@ export function createHud(root, { debug = false } = {}) {
   const resultBox = el('div', 'result', play);
   const rText = el('div', 'rtext', resultBox);
   const rHint = el('div', 'rhint', resultBox);
+  const rPts = el('div', 'rpts', resultBox);
   const nextHint = el('div', 'next-hint', play);
   nextHint.textContent = 'タップで次へ ▶';
 
@@ -126,6 +127,7 @@ export function createHud(root, { debug = false } = {}) {
     // 結果の文字（最初の 0.9 秒だけ）
     const lr = v.lastResult;
     rText.hidden = !(lr && v.resultTextVisible);
+    if (rText.hidden) { rHint.hidden = true; rPts.hidden = true; } // 結果の文字と一緒に消す
     if (!rText.hidden) {
       const def = H.resultText[lr.rank];
       rText.textContent = def.text;
@@ -133,6 +135,8 @@ export function createHud(root, { debug = false } = {}) {
       const hint = lr.dt == null ? '' : hintFor(lr.dt);
       rHint.textContent = hint;
       rHint.hidden = !hint;
+      rPts.textContent = lr.points > 0 ? `+${lr.points}` : '';
+      rPts.hidden = lr.points <= 0;
     }
 
     if (debug) {

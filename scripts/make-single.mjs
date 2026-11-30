@@ -18,6 +18,12 @@ const css = readFileSync(join(dist, cssTag[1]), 'utf8');
 
 const assets = { logo: dataUri('logo.png', 'image/png'), homerun: dataUri('homerun.mp3', 'audio/mpeg'), hit: dataUri('hit.mp3', 'audio/mpeg') };
 const icon = dataUri('icon.png', 'image/png');
+// public/audio/*.mp3 を { 名前: data URI } にして埋め込む
+import { readdirSync } from 'node:fs';
+const audioDir = join(dist, 'audio');
+assets.audio = existsSync(audioDir)
+  ? Object.fromEntries(readdirSync(audioDir).filter((f) => f.endsWith('.mp3')).map((f) => [f.replace(/\.mp3$/, ''), dataUri(`audio/${f}`, 'audio/mpeg')]))
+  : {};
 
 // 置換文字列の $ の解釈を避けるため、関数で置換する
 const put = (from, to) => { html = html.replace(from, () => to); };

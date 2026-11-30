@@ -55,18 +55,54 @@ export function createAudio() {
 
   // 読み込んだ効果音（mp3）。名前 → AudioBuffer
   const buffers = {};
+  const log = []; // 再生した音の記録（確認用）
 
   // 読み込んだ効果音を鳴らす。読み込めていなければ false
-  function playBuffer(name, gainValue) {
+  // gain: 音量 / rate: 再生速度（高くすると音も高くなる）/ delay: 何秒後に鳴らすか
+  function playBuffer(name, gainValue = 1, rate = 1, delay = 0) {
     const buf = buffers[name];
     if (!buf) return false;
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = gainValue;
     src.connect(g);
     g.connect(ctx.destination);
-    src.start();
+    src.start(ctx.currentTime + delay);
+    log.push({ name, gain: +gainValue.toFixed(2), rate: +rate.toFixed(2), at: +ctx.currentTime.toFixed(2) });
+    if (log.length > A.logMax) log.shift();
+    return true;
+  }
+
+  // 環境音のループ：同時に 1 つだけ。切り替えるときは前のをフェードアウトする
+  let amb = null; // { name, src, gain }
+  function stopAmbience(fadeSec = A.ambience.fadeOutSec) {
+    if (!amb) return;
+    const { src, gain } = amb;
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + fadeSec);
+    src.stop(t + fadeSec + 0.05);
+    amb = null;
+  }
+  function startAmbience(name, gainValue) {
+    if (!ensure() || !buffers[name]) return false;
+    if (amb && amb.name === name) return true;
+    stopAmbience();
+    const src = ctx.createBufferSource();
+    src.buffer = buffers[name];
+    src.loop = true;
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(gainValue, t + A.ambience.fadeInSec);
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(t);
+    amb = { name, src, gain };
+    log.push({ name: name + ' (loop)', gain: gainValue, rate: 1, at: +t.toFixed(2) });
     return true;
   }
 
@@ -84,8 +120,18 @@ export function createAudio() {
         buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
       } catch { delete buffers[name]; }
     },
-    // 読み込めた効果音の名前（確認用）
+    // 読み込めた効果音の名前・再生の記録（確認用）
     loaded: () => Object.keys(buffers),
+    log: () => log.slice(),
+    clearLog() { log.length = 0; },
+    // 効果音を鳴らす（読み込めていなければ false）
+    play(name, gainValue, rate, delay) {
+      if (!ensure()) return false;
+      return playBuffer(name, gainValue, rate, delay);
+    },
+    has: (name) => Boolean(buffers[name]),
+    startAmbience,
+    stopAmbience() { if (ctx) stopAmbience(); },
     homeRun() {
       if (!ensure()) return;
       playBuffer('homerun', A.homeRunGain);

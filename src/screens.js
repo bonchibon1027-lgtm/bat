@@ -1,22 +1,45 @@
 // タイトル画面と結果画面（DOM）
 import { CONFIG } from './config.js';
+import { CREDITS, CREDITS_OTHER } from './credits.js';
 
 const base = import.meta.env.BASE_URL;
 const MODE_KEYS = Object.keys(CONFIG.modes);
 // 1 ファイル版（make-single）では画像を埋め込んで window.__ASSETS__ に入れる
 const logoSrc = () => window.__ASSETS__?.logo ?? `${base}logo.png`;
 
-export function showTitle(root, { highscores = {}, onPick }) {
-  root.innerHTML = `
-    <img class="logo" src="${logoSrc()}" alt="スカッとバット">
-    <div class="modes">
-      ${MODE_KEYS.map((k) => `
-        <button class="btn mode" data-mode="${k}">
-          <span class="label">${CONFIG.modes[k].label}</span>
-          <small>ハイスコア ${highscores[k] ?? 0}</small>
-        </button>`).join('')}
+// クレジット画面（CC BY の素材は、作者名とライセンスの表示が条件）
+function creditsHtml() {
+  const rows = CREDITS.map((c) => `
+    <li><b>${c.use}</b><br>
+      <a href="${c.url}" target="_blank" rel="noopener">${c.title}</a> / ${c.author} /
+      <a href="${c.licenseUrl}" target="_blank" rel="noopener">${c.license}</a>${c.changes ? `（改変：${c.changes}）` : ''}</li>`).join('');
+  const others = CREDITS_OTHER.map((c) => `<li><b>${c.use}</b>：${c.note}</li>`).join('');
+  return `
+    <div class="card credits">
+      <div class="mode-name">クレジット</div>
+      <div class="credits-list"><ul>${rows}${others}</ul></div>
+      <div class="actions"><button class="btn ghost" data-act="back">もどる</button></div>
     </div>`;
+}
+
+export function showTitle(root, { highscores = {}, onPick }) {
+  const render = () => {
+    root.innerHTML = `
+      <img class="logo" src="${logoSrc()}" alt="スカッとバット">
+      <div class="modes">
+        ${MODE_KEYS.map((k) => `
+          <button class="btn mode" data-mode="${k}">
+            <span class="label">${CONFIG.modes[k].label}</span>
+            <small>ハイスコア ${highscores[k] ?? 0}</small>
+          </button>`).join('')}
+      </div>
+      <button class="link" data-act="credits">クレジット</button>`;
+  };
+  render();
   root.onclick = (e) => {
+    const act = e.target.closest('button[data-act]');
+    if (act && act.dataset.act === 'credits') { root.innerHTML = creditsHtml(); return; }
+    if (act && act.dataset.act === 'back') { render(); return; }
     const b = e.target.closest('button[data-mode]');
     if (b && onPick) onPick(b.dataset.mode);
   };

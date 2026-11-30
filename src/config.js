@@ -126,6 +126,15 @@ export const CONFIG = {
   // ホームランの特殊演出
   // hitStopSec：ミートの瞬間にバット・体・球を止める時間 / shake：画面の揺れ（m）と長さ
   homeRun: { hitStopSec: 0.16, shakeAmp: 0.07, shakeSec: 0.45, slowScale: 0.35, slowSec: 2.4, zoomFov: 34, zoomSec: 0.8, fxSec: 2.6, bursts: 4, burstCount: 70, bannerSec: 2.2, flashSec: 0.6, text: 'HOME RUN!' },
+  // 当たった瞬間の火花（大きさ・勢い・時間）と、ランクごとの色・数・画面の揺れ
+  impact: {
+    size: 0.07, speed: 0.2, sec: 0.55,
+    S: { color: '#FFD54A', count: 70, shakeAmp: 0, shakeSec: 0 },
+    A: { color: '#FF9800', count: 44, shakeAmp: 0.028, shakeSec: 0.22 },
+    B: { color: '#FFFFFF', count: 28, shakeAmp: 0.014, shakeSec: 0.16 },
+    C: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0 },
+    FOUL: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0 },
+  },
   hud: {
     starColor: '#FFD54A', starPoints: 5, starInner: 0.45,
     iconColor: '#FFFFFF', ringFlash: '#FFFFFF',
@@ -154,6 +163,31 @@ export const CONFIG = {
     // ホームラン以外の打球音（ユーザー提供のファイル）。ランクごとの音量（読み込めないときは合成音）
     hitFile: 'hit.mp3',
     hitGain: { A: 1.0, B: 0.9, C: 0.65, FOUL: 0.7 },
+    // 効果音ファイル（public/audio/<名前>.mp3）。ここに書いた名前をすべて読み込む
+    dir: 'audio/',
+    files: [
+      'swing1', 'swing2', 'mitt', 'groan', 'cheer_big', 'cheer_small', 'applause',
+      'amb_stadium', 'amb_cage', 'amb_river', 'amb_park', 'amb_city',
+      'voice_strike', 'voice_strikeout', 'voice_newrecord', 'voice_congrats',
+      'click', 'just', 'combo', 'result', 'record', 'firework1', 'firework2', 'firework3',
+    ],
+    // 名前ごとの音量（1 = ファイルのまま）
+    vol: {
+      swing: 0.7, mitt: 0.95, groan: 0.5, groanSmall: 0.28, cheerBig: 0.9, cheerA: 0.75, cheerB: 0.5, applause: 0.6,
+      voice: 0.7, click: 0.55, just: 0.5, combo: 0.45, result: 0.6, record: 0.7, firework: 0.5,
+    },
+    // 背景ごとの環境音（ループ）と音量。フェードイン・アウトの秒数
+    ambience: {
+      byStage: { stadium: 'amb_stadium', cage: 'amb_cage', river: 'amb_river', park: 'amb_park', rooftop: 'amb_city' },
+      vol: { stadium: 0.5, cage: 0.55, river: 0.45, park: 0.45, rooftop: 0.4 },
+      fadeInSec: 1.5, fadeOutSec: 1.0,
+    },
+    // 見逃し・空振りで「ストライク」の声を出す割合 / コンボ音（comboFrom 以降、続くほど高く）
+    voiceRate: 0.5,
+    combo: { from: 3, rateStep: 0.07, rateMax: 1.5 },
+    // 球がミットに収まる時刻（T）より遅く判定が出るとき、ミットの音を鳴らすまでの待ち（秒）
+    mittLateSec: 0,
+    logMax: 40,
   },
   // 背景 5 種類。色は空の上・下、地面、主な物の色
   stages: {

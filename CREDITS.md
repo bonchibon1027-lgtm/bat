@@ -1,0 +1,24 @@
+# クレジット
+
+このゲームの音は、次の素材を使っています。**CC BY 4.0** の素材は、作者名・ライセンスの表示が条件です。
+
+| 用途 | 素材 | 作者 | ライセンス | 改変 |
+|---|---|---|---|---|
+| 観客の歓声・球場の環境音 | [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) | Gregor Quendel | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 切り出し・フェード・ループ化・音量調整 |
+| 実況の声（ストライク・三振・新記録・おめでとう） | [Announcer Voice Pack (Sports, Female)](https://opengameart.org/content/announcer-voice-pack-sports-female) | WinterWalrus | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
+| ハイスコア更新のジングル | [Video Game Cheerful Ending](https://opengameart.org/content/video-game-cheerful-ending) | Almitory | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
+| 素振りの音 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
+| 花火の音 | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
+| 公園・河原の環境音 | [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し・ループ化 |
+| 街（屋上）の環境音 | [High traffic road sounds](https://opengameart.org/content/high-traffic-road-sounds) | IgnasD | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し・ループ化 |
+| バッセンのモーター音 | [Generator (loop)](https://opengameart.org/content/generator-loop) | YCbCr | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | フィルター・ループ化 |
+| 拍手 | [Applause in a large hall or church](https://opengameart.org/content/applause-in-a-large-hall-or-church) | eXpl0it3r | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し |
+| ボタン音・ジャスト・コンボ・結果のジングル | [Interface Sounds / UI Audio / Digital Audio / Music Jingles](https://kenney.nl/assets) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 音量調整 |
+
+## その他
+
+- ホームランの歓声・打球音：ユーザー提供（出典は不明）
+- ミットの音・観客の落胆の声：このゲーム用にコードで合成（素材が見つからなかったため）
+- ロゴ・アイコン：ユーザー提供
+
+素材の入手は OpenGameArt（opengameart.org）と Kenney（kenney.nl）から。CC0 は権利放棄で、表示は必須ではありませんが、作者への敬意として載せています。

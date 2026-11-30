@@ -11,8 +11,10 @@ import { createBall } from './ball.js';
 import { createHud } from './hud.js';
 import { bindInput } from './input.js';
 import { createAudio } from './audio.js';
+import { createSoundscape } from './soundscape.js';
 import { createFx } from './fx.js';
 import { createStageManager } from './stages/index.js';
+import { installDebug } from './debug.js';
 import { loadAllHighscores, saveHighscore } from './highscore.js';
 
 const T = CONFIG.time;
@@ -23,6 +25,7 @@ const debug = params.get('debug') === '1';
 const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL'];
 const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
 const assetUrl = (key, file) => window.__ASSETS__?.[key] ?? `${import.meta.env.BASE_URL}${file}`;
+const audioUrl = (name) => window.__ASSETS__?.audio?.[name] ?? `${import.meta.env.BASE_URL}${CONFIG.audio.dir}${name}.mp3`;
 
 const sc = createScene(document.getElementById('scene'));
 const stages = createStageManager(sc.scene);
@@ -30,8 +33,10 @@ const batter = createBatter(sc.scene);
 const pitcher = createPitcher(sc.scene);
 const ball = createBall(sc.scene);
 const fx = createFx(sc.scene);
+const sparks = createFx(sc.scene, { size: CONFIG.impact.size, speed: CONFIG.impact.speed, sec: CONFIG.impact.sec });
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
+const sound = createSoundscape(audio);
 
 let game = null;
 let inTitle = true;
@@ -52,6 +57,7 @@ let stopUntil = 0;   // ヒットストップの終わり時刻（この間は�
 let bursts = [];     // これから打ち上げる花火 { at, pos, color }
 
 function showTitle() {
+  sound.leave();
   game = null;
   inTitle = true;
   curPitch = null;
@@ -84,15 +90,22 @@ function homeRun(r) {
 
 // 指を離した瞬間に振り始め、バットが球に届いた瞬間（ミート）に音・打球・演出を出す
 function onResult(r) {
+  sound.onResult(r);
   if (!SWING_RANKS.includes(r.rank)) return; // 見逃しは振らない
   const delay = batter.swing(r.at);
-  contact = { at: r.at + delay, r, delay };
+  contact = { at: r.at + delay, r, delay, combo: game ? game.view().combo : 0 };
 }
 
-function onContact({ r, delay }) {
+function onContact({ r, delay, combo }) {
   audio.result(r.rank);
+  sound.onContact(r, combo);
   if (curPitch && HIT_RANKS.includes(r.rank)) {
-    ball.launch(r.rank, r.dt, r.dy, ballPos(curPitch, Math.min(curPitch.T, r.t + delay)));
+    const at = ballPos(curPitch, Math.min(curPitch.T, r.t + delay));
+    ball.launch(r.rank, r.dt, r.dy, at);
+    // 当たった位置の火花と、ランクに応じた画面の揺れ
+    const im = CONFIG.impact[r.rank];
+    sparks.burst(at, im.color, im.count);
+    if (im.shakeAmp > 0) sc.shake(im.shakeAmp, im.shakeSec);
   }
   if (r.rank === 'S') homeRun({ at: r.at + delay });
 }
@@ -100,6 +113,7 @@ function onContact({ r, delay }) {
 function onEnd(s) {
   game = null;
   const { best, isNew } = saveHighscore(s.mode, s.score);
+  sound.onEnd(s, isNew);
   hud.showScreen('result', {
     ...s, best, isNew,
     onRetry: () => startGame(s.mode),
@@ -116,15 +130,18 @@ function startGame(modeKey) {
   zoomUntil = 0;
   stopUntil = 0;
   fx.clear();
+  sparks.clear();
   ball.hide();
   contact = null;
   stage = pickStage(stage);
   stages.set(stage);
+  sound.enterStage(stage);
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });
   g.on('pitch', (p) => {
     curPitch = p;
     ball.showPitch(ballPos(p, 0));
     audio.whoosh();
+    sound.onPitch(p);
   });
   g.on('result', onResult);
   g.on('end', onEnd);
@@ -168,6 +185,7 @@ function frame() {
       else { onContact(contact); contact = null; }
     }
     hud.render(v, { fps });
+    sound.update(v);
   } else {
     pitcher.pose('SET', 0, dt);
   }
@@ -177,9 +195,11 @@ function frame() {
   bursts = bursts.filter((b) => {
     if (t < b.at) return true;
     fx.burst(b.pos, b.color);
+    sound.firework();
     return false;
   });
   fx.update(dt);
+  sparks.update(dt);
 
   // ホームラン中は球をスロー、ズームする
   const slow = t < stopUntil ? 0 : t < slowUntil ? HR.slowScale : 1;
@@ -192,33 +212,23 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-// ?debug=1 のときだけ、ホームラン演出を外から呼べるようにする（確認用）
-if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: () => batter.swing(now()), resetSwing: () => batter.reset(), info: () => sc.info(), swingAt: (sv) => batter.setDebugProgress(sv),
-  // 投球中に呼ぶと、その場でホームランのミートを起こす（ヒットストップの確認用）
-  fakeHomeRun: () => { const at = now(); batter.swing(at); onContact({ r: { rank: 'S', at, t: curPitch ? curPitch.T : 0, dt: 0, dy: 0 }, delay: 0 }); },
-  stopUntil: () => stopUntil - now(),
-  sounds: () => audio.loaded() };
-
-// ?cam=pitcher / batter / side：人物を近くから見る確認用のカメラ
-const CAMS = {
-  pitcher: [[3.2, 1.9, -15.2], [0, 1.3, -18.4]],
-  batter: [[1.4, 1.5, 2.6], [-0.7, 1.1, 0.1]],
-  side: [[-4.2, 1.4, -0.8], [-0.6, 1.0, 0]],
-  field: [[0, 38, 30], [0, 0, -70]],
-  front: [[1.6, 1.4, -3.2], [-0.7, 1.1, 0.1]],
-  top: [[-0.3, 4.2, 0.9], [-0.3, 0, 0.0]],
-  play: [[0, 1.6, 3.5], [0, 1.2, -17.4]],
-  armF: [[0.7, 1.45, 0.35], [-0.78, 1.25, 0.12]],
-  armB: [[-2.3, 1.5, 0.45], [-0.78, 1.25, 0.12]],
-  armP: [[-0.6, 1.55, -1.4], [-0.78, 1.25, 0.12]],
-};
-if (CAMS[params.get('cam')]) sc.setOverride(...CAMS[params.get('cam')]);
+// 確認用の仕組み（?debug=1 で呼び出し口、?cam=... で近づいたカメラ）。ゲームの動きは変えない
+installDebug({
+  params, debug, sc, batter, audio, now,
+  homeRun, onContact, curPitch: () => curPitch, stopLeft: () => stopUntil - now(),
+});
 
 window.addEventListener('resize', () => { sc.resize(); hud.layout(); });
 sc.resize();
 stages.set(stage);
 audio.load('homerun', assetUrl('homerun', CONFIG.audio.homeRunFile));
 audio.load('hit', assetUrl('hit', CONFIG.audio.hitFile));
+CONFIG.audio.files.forEach((name) => audio.load(name, audioUrl(name)));
+
+// ボタンを押したときの「カチッ」（キャプチャで、ボタンの処理より先に鳴らす）
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('button')) sound.click();
+}, true);
 bindInput(hud.windowEl, hud, () => game);
 showTitle();
 requestAnimationFrame(frame);
