@@ -33,7 +33,7 @@ const ball = createBall(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
 const sound = createSoundscape(audio);
-const director = createDirector({ sc, batter, ball, hud, sound, audio, stages });
+const director = createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad: () => quad });
 
 let game = null;
 let inTitle = true;
@@ -44,10 +44,16 @@ const pickStage = (prev) => {
   return list[Math.floor(Math.random() * list.length)];
 };
 let stage = CONFIG.stages.order.includes(params.get('stage')) ? params.get('stage') : pickStage(null); // ?stage=名前 は確認用
+let quad = null;    // 窓の 4 隅が、ホームプレートの面のどこに見えているか（球の着地点の対応づけ）
 let contact = null; // ミート待ち { at, r }：バットが球に届いた時刻に打球を飛ばす
 let fps = 0;
 let frames = 0;
 let fpsSince = now();
+
+// 窓がいま画面のどこにあるかから、球の着地点の対応づけを作り直す（開始時・画面サイズが変わったとき）
+function calibrate() {
+  quad = sc.zoneQuad(hud.windowEl.getBoundingClientRect());
+}
 
 function showTitle() {
   sound.leave();
@@ -106,14 +112,16 @@ function startGame(modeKey) {
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });
   g.on('pitch', (p) => {
     curPitch = p;
-    ball.showPitch(ballPos(p, 0));
+    ball.showPitch(ballPos(p, 0, quad));
     audio.whoosh();
     sound.onPitch(p);
+    sc.snapToBase(); // 窓の位置と 3D の着地点が合うよう、カメラを基準へそろえる
   });
   g.on('result', onResult);
   g.on('end', onEnd);
   game = g;
   hud.showScreen('play');
+  calibrate();
   g.start(now());
 }
 
@@ -140,7 +148,7 @@ function frame() {
     pitcher.pose(v.state, poseProgress(v), dt);
     if (v.state === 'SET') { ball.hide(); batter.reset(); }
     if (v.state === 'PITCH' && curPitch) {
-      ball.setPos(ballPos(curPitch, v.t));
+      ball.setPos(ballPos(curPitch, v.t, quad));
       // 球が近づいたら「ため」に入る（T の loadSec 前から）
       batter.setLoad((v.t - (v.T - CONFIG.batter.loadSec)) / CONFIG.batter.loadSec);
     } else {
@@ -148,7 +156,7 @@ function frame() {
     }
     // ミートまでの間、球はそのまま本塁へ進む
     if (contact && curPitch) {
-      if (t < contact.at) ball.setPos(ballPos(curPitch, Math.min(curPitch.T, contact.r.t + (t - contact.r.at))));
+      if (t < contact.at) ball.setPos(ballPos(curPitch, Math.min(curPitch.T, contact.r.t + (t - contact.r.at)), quad));
       else { onContact(contact); contact = null; }
     }
     hud.render(v, { fps });
@@ -165,11 +173,11 @@ function frame() {
 
 // 確認用の仕組み（?debug=1 で呼び出し口、?cam=... で近づいたカメラ）。ゲームの動きは変えない
 installDebug({
-  params, debug, sc, batter, audio, hud, now,
+  params, debug, sc, batter, audio, hud, ball, now, getQuad: () => quad,
   homeRun: (r) => director.homeRun(r), onContact, curPitch: () => curPitch, stopLeft: () => director.stopLeft(now()),
 });
 
-window.addEventListener('resize', () => { sc.resize(); hud.layout(); });
+window.addEventListener('resize', () => { sc.resize(); hud.layout(); calibrate(); });
 sc.resize();
 stages.set(stage);
 audio.load('homerun', assetUrl('homerun', CONFIG.audio.homeRunFile));

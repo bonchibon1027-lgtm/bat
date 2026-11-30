@@ -6,6 +6,7 @@ const W = CONFIG.window;
 const H = CONFIG.hud;
 const ST = CONFIG.star;
 const IC = CONFIG.icon;
+const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL']; // 打球が飛ぶ判定
 
 const el = (tag, cls, parent) => {
   const e = document.createElement(tag);
@@ -163,6 +164,8 @@ export function createHud(root, { debug = false } = {}) {
 
     // 結果の文字（最初の 0.9 秒だけ）
     const lr = v.lastResult;
+    // 打球を追ってカメラが動く間は、窓の位置が合わなくなるので消す（次の球の準備で戻る）
+    win.classList.toggle('away', v.state === 'HIT' && Boolean(lr) && HIT_RANKS.includes(lr.rank));
     if (lr && lr.at !== seenAt) { seenAt = lr.at; onNewResult(v, lr); }
     if (!lr) seenAt = null;
     rText.hidden = !(lr && v.resultTextVisible);

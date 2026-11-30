@@ -142,3 +142,37 @@ describe('breaking balls (phase 5)', () => {
     expect(end.y).toBeCloseTo(p.target.y, 9);
   });
 });
+
+describe('windowToWorld with a screen-matched quad', () => {
+  // 窓の 4 隅が、ホームプレートの面のどこに見えているか（例：幅 1.3m、高さ 0〜1.3m）
+  const quad = {
+    bl: { x: -0.65, y: 0.0, z: 0 }, br: { x: 0.65, y: 0.0, z: 0 },
+    tl: { x: -0.65, y: 1.3, z: 0 }, tr: { x: 0.65, y: 1.3, z: 0 },
+  };
+  it('the window corners map to the quad corners', () => {
+    expect(windowToWorld(0, 0, quad)).toEqual(quad.bl);
+    expect(windowToWorld(3, 0, quad)).toEqual(quad.br);
+    expect(windowToWorld(0, 3, quad)).toEqual(quad.tl);
+    expect(windowToWorld(3, 3, quad)).toEqual(quad.tr);
+  });
+  it('the window centre maps to the quad centre', () => {
+    const c = windowToWorld(1.5, 1.5, quad);
+    expect(c.x).toBeCloseTo(0, 9);
+    expect(c.y).toBeCloseTo(0.65, 9);
+  });
+  it('without a quad it keeps the real strike-zone mapping', () => {
+    expect(windowToWorld(1.5, 1.5).y).toBeCloseTo(0.75, 9);
+  });
+  it('the ball arrives where the window point maps to', () => {
+    const p = createPitch(1, null, createRng(4), 'normal');
+    const end = ballPos(p, p.T, quad);
+    const want = windowToWorld(p.target.x, p.target.y, quad);
+    expect(end.x).toBeCloseTo(want.x, 9);
+    expect(end.y).toBeCloseTo(Math.max(CONFIG.field.ballRadius, want.y), 9);
+    expect(end.z).toBeCloseTo(0, 9);
+  });
+  it('the ball never sinks into the ground', () => {
+    const low = { ...createPitch(1, null, createRng(4), 'normal'), target: { x: 1.5, y: 0.0 } };
+    expect(ballPos(low, low.T, quad).y).toBeGreaterThanOrEqual(CONFIG.field.ballRadius);
+  });
+});

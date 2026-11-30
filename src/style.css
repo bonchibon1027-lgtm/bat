@@ -177,3 +177,7 @@ html, body {
   0% { transform: translate(0, 0) scale(1.8) rotate(0deg); opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(260deg); opacity: 0; }
 }
+
+/* 打球を追ってカメラが動く間は、3×3 の窓を消す */
+.win { transition: opacity 0.2s; }
+.win.away { opacity: 0; pointer-events: none; }

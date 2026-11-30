@@ -15,7 +15,7 @@ const CAMS = {
   armP: [[-0.6, 1.55, -1.4], [-0.78, 1.25, 0.12]],
 };
 
-export function installDebug({ params, debug, sc, batter, audio, hud, now, homeRun, onContact, curPitch, stopLeft }) {
+export function installDebug({ params, debug, sc, batter, audio, hud, ball, now, getQuad, homeRun, onContact, curPitch, stopLeft }) {
   const cam = CAMS[params.get('cam')];
   if (cam) sc.setOverride(...cam);
   if (!debug) return;
@@ -35,6 +35,14 @@ export function installDebug({ params, debug, sc, batter, audio, hud, now, homeR
     fakeHomeRun: () => window.__dbg.fakeContact('S'),
     // 結果が出たときの画面演出（星のはじけ・文字のはね・得点・コンボ）を直接起こす
     celebrate: (rank, combo, sx = 1.5, sy = 1.5) => hud.celebrate({ combo }, { rank, sx, sy }),
+    // 3D の球が画面のどこに見えているか（px）と、いまの球のアイコンの中心（px）。着地で一致するかの確認用
+    ballScreen: () => sc.toScreen(ball.position()),
+    iconCenter: () => {
+      const ic = document.querySelector('.icon');
+      const r = ic.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+    quad: () => getQuad(),
     stopUntil: stopLeft,
     sounds: () => audio.loaded(),
     soundLog: () => audio.log(),

@@ -10,7 +10,7 @@ const IM = CONFIG.impact;
 const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL'];
 const FIREWORK_COLORS = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
 
-export function createDirector({ sc, batter, ball, hud, sound, audio, stages }) {
+export function createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad }) {
   const fx = createFx(sc.scene);
   const sparks = createFx(sc.scene, { size: IM.size, speed: IM.speed, sec: IM.sec });
   const trail = createFx(sc.scene, { size: IM.trail.size, speed: 0, sec: IM.trail.sec });
@@ -64,7 +64,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages }) 
   function contact(c, pitch) {
     const { r, delay } = c;
     if (pitch && HIT_RANKS.includes(r.rank)) {
-      const at = ballPos(pitch, Math.min(pitch.T, r.t + delay));
+      const at = ballPos(pitch, Math.min(pitch.T, r.t + delay), getQuad());
       ball.launch(r.rank, r.dt, r.dy, at);
       flightRank = r.rank;
       const im = IM[r.rank];

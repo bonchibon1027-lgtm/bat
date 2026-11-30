@@ -73,8 +73,16 @@ export function ringRadius(t, T) {
   return Math.max(I.ringMin, r);
 }
 
-// 窓座標 → 3D のホームプレート上の点（メートル）
-export function windowToWorld(x, y) {
+// 窓座標 → 3D のホームプレートの面（z = 0）上の点（メートル）
+// quad（4 隅の 3D 座標 { bl, br, tl, tr }）を渡すと、窓の各点が画面で見えている位置に球が着くように対応づける
+// （本物のストライクゾーンの大きさではなく、画面に重ねた窓の大きさに合わせる。scene.js の zoneQuad で作る）
+export function windowToWorld(x, y, quad = null) {
+  if (quad) {
+    const u = x / W.cells;
+    const v = y / W.cells;
+    const mix = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+    return mix(mix(quad.bl, quad.br, u), mix(quad.tl, quad.tr, u), v);
+  }
   const mid = W.cells / 2;
   return {
     x: ((x - mid) / W.cells) * F.zoneWidth,
@@ -84,16 +92,17 @@ export function windowToWorld(x, y) {
 }
 
 // 3D の球の位置。リリース点から着弾点への直線補間に、アイコンとの差（変化球の分）を足す
-export function ballPos(pitch, t) {
+export function ballPos(pitch, t, quad = null) {
   const [rx, ry, rz] = F.releasePoint;
   const release = { x: rx, y: ry, z: rz };
   const s = clamp(t / pitch.T, 0, 1);
-  const end = windowToWorld(pitch.target.x, pitch.target.y);
+  const end = windowToWorld(pitch.target.x, pitch.target.y, quad);
   const ip = iconPos(pitch, t);
-  const icon = windowToWorld(ip.x, ip.y);
+  const icon = windowToWorld(ip.x, ip.y, quad);
   return {
     x: release.x + (end.x - release.x) * s + (icon.x - end.x),
-    y: release.y + (end.y - release.y) * s + (icon.y - end.y),
+    // 球が地面に埋まらないよう、中心の高さは球の半径以上にする
+    y: Math.max(F.ballRadius, release.y + (end.y - release.y) * s + (icon.y - end.y)),
     z: release.z + (end.z - release.z) * s,
   };
 }
