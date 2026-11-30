@@ -196,7 +196,8 @@ function frame() {
 if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: () => batter.swing(now()), resetSwing: () => batter.reset(), info: () => sc.info(), swingAt: (sv) => batter.setDebugProgress(sv),
   // 投球中に呼ぶと、その場でホームランのミートを起こす（ヒットストップの確認用）
   fakeHomeRun: () => { const at = now(); batter.swing(at); onContact({ r: { rank: 'S', at, t: curPitch ? curPitch.T : 0, dt: 0, dy: 0 }, delay: 0 }); },
-  stopUntil: () => stopUntil - now() };
+  stopUntil: () => stopUntil - now(),
+  sounds: () => audio.loaded() };
 
 // ?cam=pitcher / batter / side：人物を近くから見る確認用のカメラ
 const CAMS = {
@@ -216,7 +217,8 @@ if (CAMS[params.get('cam')]) sc.setOverride(...CAMS[params.get('cam')]);
 window.addEventListener('resize', () => { sc.resize(); hud.layout(); });
 sc.resize();
 stages.set(stage);
-audio.loadHomeRun(assetUrl('homerun', 'homerun.mp3'));
+audio.load('homerun', assetUrl('homerun', CONFIG.audio.homeRunFile));
+audio.load('hit', assetUrl('hit', CONFIG.audio.hitFile));
 bindInput(hud.windowEl, hud, () => game);
 showTitle();
 requestAnimationFrame(frame);

@@ -151,6 +151,9 @@ export const CONFIG = {
     vibrateS: 30,
     homeRunFile: 'homerun.mp3',
     homeRunGain: 0.9,
+    // ホームラン以外の打球音（ユーザー提供のファイル）。ランクごとの音量（読み込めないときは合成音）
+    hitFile: 'hit.mp3',
+    hitGain: { A: 1.0, B: 0.9, C: 0.65, FOUL: 0.7 },
   },
   // 背景 5 種類。色は空の上・下、地面、主な物の色
   stages: {

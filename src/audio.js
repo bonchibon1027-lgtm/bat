@@ -53,31 +53,42 @@ export function createAudio() {
     src.start(t, 0, sec);
   }
 
-  let homeRunBuf = null;
+  // 読み込んだ効果音（mp3）。名前 → AudioBuffer
+  const buffers = {};
+
+  // 読み込んだ効果音を鳴らす。読み込めていなければ false
+  function playBuffer(name, gainValue) {
+    const buf = buffers[name];
+    if (!buf) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = gainValue;
+    src.connect(g);
+    g.connect(ctx.destination);
+    src.start();
+    return true;
+  }
 
   return {
     // 最初のタップで呼ぶ（スマホの音声制限のため）
     unlock() {
       try { ensure(); } catch { /* 音が出なくても遊べる */ }
     },
-    // ホームランの効果音を読み込む（url は mp3。失敗しても遊べる）
-    async loadHomeRun(url) {
+    // 効果音（mp3）を名前をつけて読み込む。失敗しても遊べる（合成音で代わりに鳴らす）
+    async load(name, url) {
       try {
         const c = ensure();
         if (!c) return;
         const res = await fetch(url);
-        homeRunBuf = await c.decodeAudioData(await res.arrayBuffer());
-      } catch { homeRunBuf = null; }
+        buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
+      } catch { delete buffers[name]; }
     },
+    // 読み込めた効果音の名前（確認用）
+    loaded: () => Object.keys(buffers),
     homeRun() {
-      if (!ensure() || !homeRunBuf) return;
-      const src = ctx.createBufferSource();
-      src.buffer = homeRunBuf;
-      const g = ctx.createGain();
-      g.gain.value = A.homeRunGain;
-      src.connect(g);
-      g.connect(ctx.destination);
-      src.start();
+      if (!ensure()) return;
+      playBuffer('homerun', A.homeRunGain);
     },
     // 投球のリリース：風切り音
     whoosh() {
@@ -89,6 +100,8 @@ export function createAudio() {
       if (!ensure()) return;
       if (rank === 'S') {
         A.S.freqs.forEach((f) => osc('sine', f, A.gain.S, A.S.sec));
+      } else if (A.hitGain[rank] != null && playBuffer('hit', A.hitGain[rank])) {
+        // ホームラン以外の打球（会心・ヒット・凡打・ファウル）は打球音のファイル
       } else if (rank === 'A' || rank === 'B') {
         osc('sine', A.AB.freq, A.gain.AB, A.AB.sec);
       } else if (rank === 'C' || rank === 'FOUL') {
