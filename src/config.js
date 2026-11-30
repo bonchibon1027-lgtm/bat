@@ -35,7 +35,13 @@ export const CONFIG = {
     S: { v: 38, theta: 30 }, A: { v: 36, theta: 20 }, B: { v: 30, theta: 15 },
     C_GROUND: { v: 20, theta: 3 }, C_FLY: { v: 22, theta: 60 }, FOUL: { v: 28, theta: 25 },
   },
-  camera: { fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 3.5], lookAt: [0, 1.2, -17.4], follow: 0.10, cinemaMove: 0.12, cinemaLook: 0.35, cinemaLookY: 0.62 },
+  // position / lookAt は、窓が出る前（タイトル画面）の既定。プレイ中は frame（下）から、画面の大きさに合わせて自動で決める
+  camera: {
+    fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 2.6], lookAt: [0, 1.4, -17.4], follow: 0.10, cinemaMove: 0.12, cinemaLook: 0.35, cinemaLookY: 0.62,
+    // 3×3 の窓が、ホームプレートの面（z = 0）の「幅 zoneWidth(m)・下端の高さ zoneBottom(m)」に重なって見えるよう、
+    // カメラの距離と下向きの角度を決める。height = カメラの高さ、lookAhead = 注視点までの距離
+    frame: { height: 1.6, zoneWidth: 0.9, zoneBottom: 0.3, lookAhead: 20 },
+  },
   pitchTypes: {
     straight: { offset: [0, 0], k: 1 },
     curve: { offset: [0.9, 0.9], k: 2 },
@@ -66,7 +72,7 @@ export const CONFIG = {
   },
   render: { exposure: 1.05, shadowSize: 1.3, shadowOpacity: 0.45, poseSmooth: 12 },
   batter: {
-    pos: [-0.78, 0, 0.12],
+    pos: [-0.66, 0, 0.12],
     rotY: 1.5708, // 本塁（+x）を向く。左肩が投手側
     opacity: 1,
     number: '51',
@@ -98,6 +104,10 @@ export const CONFIG = {
       [0.5, { hands: [0.0, 1.52, -0.2], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0, -0.5, 1] }],
     ],
     contactIndex: 2,
+    // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直すときの設定（打者のローカル座標）
+    // shoulder = 両肩の中点、reach = 肩から手を伸ばせる長さ、minHand = 手を肩から離す最小（腕を畳みすぎない）、
+    // sweet = 手から芯までの長さ（m）
+    aim: { shoulder: [0.10, 1.33, 0.09], reach: 0.46, minHand: 0.16, sweet: 0.625 },
   },
   pitcher: {
     pos: [0, 0.25, -18.44],

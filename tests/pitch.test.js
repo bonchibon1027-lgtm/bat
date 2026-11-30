@@ -176,3 +176,10 @@ describe('windowToWorld with a screen-matched quad', () => {
     expect(ballPos(low, low.T, quad).y).toBeGreaterThanOrEqual(CONFIG.field.ballRadius);
   });
 });
+
+describe('windowToWorld with an exact mapper', () => {
+  it('uses quad.at when it is given', () => {
+    const quad = { at: (x, y) => ({ x: x * 10, y: y * 10, z: 0 }) };
+    expect(windowToWorld(1, 2, quad)).toEqual({ x: 10, y: 20, z: 0 });
+  });
+});

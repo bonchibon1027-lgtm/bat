@@ -23,7 +23,9 @@ export function installDebug({ params, debug, sc, batter, audio, hud, ball, now,
     homeRun: (at) => homeRun({ at: at ?? now() }),
     swing: () => batter.swing(now()),
     resetSwing: () => batter.reset(),
-    swingAt: (progress) => batter.setDebugProgress(progress),
+    swingAt: (progress, aim) => batter.setDebugProgress(progress, aim),
+    batWorld: () => batter.batWorld(),
+    bodyLocal: () => batter.bodyLocal(),
     info: () => sc.info(),
     // 投球中に呼ぶと、その場で指定ランクのミートを起こす（演出の確認用）
     fakeContact: (rank = 'S', combo = 0) => {

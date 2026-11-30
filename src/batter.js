@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createHumanoid, std, easeInOut, clamp01, smoothK } from './humanoid.js';
 import { solveTwoBone } from './ik.js';
+import { aimedContact } from './batAim.js';
 
 const BT = CONFIG.batter;
 const BODY = CONFIG.body;
@@ -25,7 +26,6 @@ const SWING_T = BT.swing.map(([t]) => t);
 const SWING_V = BT.swing.map(([, k]) => (k === 'LOAD' ? LOAD : toVec(k)));
 const SWING_END = SWING_T[SWING_T.length - 1];
 const CONTACT_SEC = SWING_T[BT.contactIndex];
-
 // 時刻つきのキーを、速さがなめらかにつながる曲線（エルミート補間）でたどる
 function hermite(times, vals, t) {
   const n = times.length;
@@ -98,6 +98,7 @@ export function createBatter(scene) {
   let load = 0;
   let swingStart = null;
   let swingFrom = null;
+  let swingVals = SWING_V; // いまのスイングの姿勢（狙いがあればミートの姿勢だけ作り直したもの）
   let debugS = null; // 確認用：スイングの進み具合（0〜1）を固定する
   let stop = null;   // ヒットストップ { at, sec }
 
@@ -178,7 +179,7 @@ export function createBatter(scene) {
       // ヒットストップ中は、ミートの姿勢で止める
       const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
       const t = debugS != null ? debugS * SWING_END : now - swingStart - stopped;
-      const vals = SWING_V.slice();
+      const vals = swingVals.slice();
       vals[0] = swingFrom ?? LOAD;
       cur = hermite(SWING_T, vals, t);
     } else {
@@ -200,7 +201,9 @@ export function createBatter(scene) {
     // 球が近づく間の「ため」の量（0〜1）
     setLoad(a) { load = a; },
     // 指を離した時刻から振り始める。ミートまでの秒数を返す（打球・打球音をこれに合わせる）
-    swing(now) {
+    // aim: 狙った位置 { x, y }（世界座標）。なければ標準のミートの姿勢
+    swing(now, aim = null) {
+      swingVals = aim ? SWING_V.map((v, i) => (i === BT.contactIndex ? aimedContact(aim, v) : v)) : SWING_V;
       swingFrom = cur.slice();
       swingStart = now;
       stop = null;
@@ -209,7 +212,23 @@ export function createBatter(scene) {
     reset() { swingStart = null; swingFrom = null; load = 0; stop = null; },
     // ミートの瞬間（at）から sec 秒、スイングを止める（ホームランの手応え）
     hitStop(at, sec) { stop = { at, sec }; },
-    setDebugProgress(s) { debugS = s; swingFrom = null; },
+    setDebugProgress(s, aim = null) {
+      swingVals = aim ? SWING_V.map((v, i) => (i === BT.contactIndex ? aimedContact(aim, v) : v)) : SWING_V;
+      debugS = s;
+      swingFrom = null;
+    },
+    // バットの先と、芯（先から 18cm）の位置（世界座標。ミートの位置の確認用）
+    batWorld() {
+      h.root.updateMatrixWorld(true);
+      const at = (y) => bat.localToWorld(new THREE.Vector3(0, y, 0)).toArray();
+      return { hand: at(0), tip: at(0.845 - KNOB), sweet: at(0.845 - KNOB - 0.18) };
+    },
+    // 両肩と、手の位置（打者のローカル座標。ミートの姿勢の確認用）
+    bodyLocal() {
+      h.root.updateMatrixWorld(true);
+      const loc = (g, p) => h.root.worldToLocal(g.localToWorld(p.clone())).toArray();
+      return { shL: loc(h.chest, h.shoulderL.position), shR: loc(h.chest, h.shoulderR.position), bat: bat.position.toArray() };
+    },
     contactSec: CONTACT_SEC,
     group: h.root,
   };

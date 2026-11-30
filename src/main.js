@@ -3,7 +3,7 @@ import './style.css';
 import { CONFIG } from './config.js';
 import { createRng } from './rng.js';
 import { createGame } from './game.js';
-import { ballPos } from './pitch.js';
+import { ballPos, windowToWorld } from './pitch.js';
 import { createScene } from './scene.js';
 import { createPitcher } from './pitcher.js';
 import { createBatter } from './batter.js';
@@ -51,8 +51,12 @@ let frames = 0;
 let fpsSince = now();
 
 // 窓がいま画面のどこにあるかから、球の着地点の対応づけを作り直す（開始時・画面サイズが変わったとき）
-function calibrate() {
-  quad = sc.zoneQuad(hud.windowEl.getBoundingClientRect());
+// snap: カメラも一瞬で新しい基準へ（画面サイズが変わったとき）。開始時は、タイトルの揺れからなめらかに戻る
+function calibrate(snap = false) {
+  const rect = hud.windowEl.getBoundingClientRect();
+  sc.frame(rect);
+  if (snap) sc.snapToBase();
+  quad = sc.zoneQuad(rect);
 }
 
 function showTitle() {
@@ -77,7 +81,9 @@ function onResult(r) {
   sound.onResult(r);
   if (game) stages.react('score', boardInfo(game.view()), r.at);
   if (!SWING_RANKS.includes(r.rank)) return; // 見逃しは振らない
-  const delay = batter.swing(r.at);
+  // バットの芯は、プレイヤーが星で狙った位置を通る（球とぴったりなら当たり、ずれていればそのぶん外れる）
+  const aim = r.sx == null ? null : windowToWorld(r.sx, r.sy, quad);
+  const delay = batter.swing(r.at, aim);
   contact = { at: r.at + delay, r, delay, combo: game ? game.view().combo : 0 };
 }
 
@@ -177,7 +183,7 @@ installDebug({
   homeRun: (r) => director.homeRun(r), onContact, curPitch: () => curPitch, stopLeft: () => director.stopLeft(now()),
 });
 
-window.addEventListener('resize', () => { sc.resize(); hud.layout(); calibrate(); });
+window.addEventListener('resize', () => { sc.resize(); hud.layout(); calibrate(true); });
 sc.resize();
 stages.set(stage);
 audio.load('homerun', assetUrl('homerun', CONFIG.audio.homeRunFile));

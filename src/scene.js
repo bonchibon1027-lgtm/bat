@@ -22,7 +22,7 @@ export function createScene(canvas) {
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(C.fov, 1, C.near, C.far);
-  const base = new THREE.Vector3(...C.lookAt);
+  const base = new THREE.Vector3(...C.lookAt); // 基準の注視点（プレイ中は frame で決まる）
   const look = base.clone();
   camera.position.set(...C.position);
   camera.lookAt(look);
@@ -40,7 +40,7 @@ export function createScene(canvas) {
 
   // 基準のカメラ（打ったあとに動く前の位置）。窓の見え方の計算に使う
   const baseCam = new THREE.PerspectiveCamera(C.fov, 1, C.near, C.far);
-  baseCam.position.set(...C.position);
+  baseCam.position.copy(basePos);
 
   // 画面の点 (px, py) を通る視線が、ホームプレートの面（z = 0）と交わる 3D の点
   function planePoint(px, py, w, h) {
@@ -83,17 +83,42 @@ export function createScene(canvas) {
       camera.updateProjectionMatrix();
       camera.lookAt(look);
     },
+    // 窓（rect：画面上の位置）が、ホームプレートの面の「幅 zoneWidth・下端 zoneBottom」に重なるよう、基準のカメラを決める。
+    // 窓の下端の画面位置と、窓の幅から、カメラの距離 d と下向きの角度 θ を求める（ピンホールカメラの式を解く）
+    frame(rect) {
+      const w = renderer.domElement.clientWidth || window.innerWidth;
+      const h = renderer.domElement.clientHeight || window.innerHeight;
+      if (!rect || rect.width < 1) return false;
+      const F = C.frame;
+      const f = (h / 2) / Math.tan(THREE.MathUtils.degToRad(C.fov / 2)); // 焦点距離（px）
+      const depth = (f * F.zoneWidth) / rect.width;                     // 窓の幅が zoneWidth に見える奥行き
+      const u = ((h / 2 - rect.bottom) * depth) / f;                    // 窓の下端の、光軸からの高さ（m）
+      const a = F.height - F.zoneBottom;
+      const d2 = depth * depth + u * u - a * a;
+      if (d2 <= 0) return false;
+      const d = Math.sqrt(d2);
+      const theta = Math.atan2(u, depth) - Math.atan2(-a, d);          // 下向きの角度
+      basePos.set(0, F.height, d);
+      base.set(0, F.height - F.lookAhead * Math.sin(theta), d - F.lookAhead * Math.cos(theta));
+      return true;
+    },
     // 3×3 の窓（rect：画面上の位置）の 4 隅が、ホームプレートの面のどこに見えているか。球の着地点の対応づけに使う
     zoneQuad(rect) {
       const w = renderer.domElement.clientWidth || window.innerWidth;
       const h = renderer.domElement.clientHeight || window.innerHeight;
       baseCam.aspect = w / h;
       baseCam.updateProjectionMatrix();
-      baseCam.lookAt(...C.lookAt);
+      baseCam.position.copy(basePos);
+      baseCam.lookAt(base);
       baseCam.updateMatrixWorld(true);
       return {
         bl: planePoint(rect.left, rect.bottom, w, h), br: planePoint(rect.right, rect.bottom, w, h),
         tl: planePoint(rect.left, rect.top, w, h), tr: planePoint(rect.right, rect.top, w, h),
+        // 窓座標 (x, y) → 画面の点 → ホームプレートの面の点（遠近も正確に）。4 隅の補間は、これが無いときの代わり
+        at: (x, y) => planePoint(
+          rect.left + (x / CONFIG.window.cells) * rect.width,
+          rect.bottom - (y / CONFIG.window.cells) * rect.height, w, h,
+        ),
       };
     },
     // 3D の点が、いまのカメラで画面のどこに見えるか（確認用）
@@ -173,7 +198,7 @@ export function createScene(canvas) {
       if (override) { this.applyOverride(); return; }
       const d = S.drift;
       mode = 'drift';
-      camera.position.set(C.position[0] + Math.sin(t * d.rate) * d.amp, C.position[1], C.position[2]);
+      camera.position.set(basePos.x + Math.sin(t * d.rate) * d.amp, basePos.y, basePos.z);
       look.copy(base);
       camera.lookAt(look);
     },

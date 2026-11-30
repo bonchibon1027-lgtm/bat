@@ -74,9 +74,10 @@ export function ringRadius(t, T) {
 }
 
 // 窓座標 → 3D のホームプレートの面（z = 0）上の点（メートル）
-// quad（4 隅の 3D 座標 { bl, br, tl, tr }）を渡すと、窓の各点が画面で見えている位置に球が着くように対応づける
+// quad（4 隅の 3D 座標 { bl, br, tl, tr }。at(x, y) があればそれで正確に）を渡すと、窓の各点が画面で見えている位置に球が着くように対応づける
 // （本物のストライクゾーンの大きさではなく、画面に重ねた窓の大きさに合わせる。scene.js の zoneQuad で作る）
 export function windowToWorld(x, y, quad = null) {
+  if (quad && quad.at) return quad.at(x, y);
   if (quad) {
     const u = x / W.cells;
     const v = y / W.cells;
