@@ -19,10 +19,7 @@ export const CONFIG = {
     epsilon: 1e-9,
   },
   combo: { step: 0.1, max: 10 },
-  endRanks: [
-    { min: 1000, rank: 'S' }, { min: 700, rank: 'A' }, { min: 400, rank: 'B' },
-    { min: 150, rank: 'C' }, { min: 0, rank: 'D' },
-  ],
+  endRanks: [{ min: 1000, rank: 'S' }, { min: 700, rank: 'A' }, { min: 400, rank: 'B' }, { min: 150, rank: 'C' }, { min: 0, rank: 'D' }],
   speedDisplay: { base: 100, refFlight: 1.0, perSec: 100 },
   field: {
     releasePoint: [0, 1.75, -17.4], zoneWidth: 0.60, zoneBottom: 0.45, zoneHeight: 0.60,
@@ -38,15 +35,11 @@ export const CONFIG = {
   // position / lookAt は、窓が出る前（タイトル画面）の既定。プレイ中は frame（下）から、画面の大きさに合わせて自動で決める
   camera: {
     fov: 50, near: 0.1, far: 1000, position: [0, 1.6, 2.6], lookAt: [0, 1.4, -17.4], follow: 0.10, cinemaMove: 0.12, cinemaLook: 0.35, cinemaLookY: 0.62,
-    // 3×3 の窓が、ホームプレートの面（z = 0）の「幅 zoneWidth(m)・下端の高さ zoneBottom(m)」に重なって見えるよう、
+    // 3×3 の窓が、ホームプレートの面の「幅 zoneWidth(m)・下端の高さ zoneBottom(m)」に重なって見えるよう、
     // カメラの距離と下向きの角度を決める。height = カメラの高さ、lookAhead = 注視点までの距離
     frame: { height: 1.6, zoneWidth: 0.9, zoneBottom: 0.3, lookAhead: 20 },
   },
-  pitchTypes: {
-    straight: { offset: [0, 0], k: 1 },
-    curve: { offset: [0.9, 0.9], k: 2 },
-    fork: { offset: [0, 1.2], k: 3 },
-  },
+  pitchTypes: { straight: { offset: [0, 0], k: 1 }, curve: { offset: [0.9, 0.9], k: 2 }, fork: { offset: [0, 1.2], k: 3 } },
   storageKeyPrefix: 'sukattobat.highscore.',
   modes: {
     easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.10, 1.05, 1.00, 0.90, 0.80], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
@@ -104,9 +97,8 @@ export const CONFIG = {
       [0.5, { hands: [0.0, 1.52, -0.2], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0, -0.5, 1] }],
     ],
     contactIndex: 2,
-    // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直すときの設定（打者のローカル座標）
-    // shoulder = 両肩の中点、reach = 肩から手を伸ばせる長さ、minHand = 手を肩から離す最小（腕を畳みすぎない）、
-    // sweet = 手から芯までの長さ（m）
+    // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直す設定（打者のローカル座標）
+    // shoulder = 両肩の中点、reach = 肩から手を伸ばせる長さ、minHand = 手を肩から離す最小、sweet = 手から芯まで（m）
     aim: { shoulder: [0.10, 1.33, 0.09], reach: 0.46, minHand: 0.16, sweet: 0.625 },
   },
   pitcher: {
