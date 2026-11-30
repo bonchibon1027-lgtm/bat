@@ -97,8 +97,9 @@ export function createHud(root, { debug = false } = {}) {
     ring.hidden = !playing;
     if (playing) {
       place(icon, v.icon.x, v.icon.y, 2 * IC.radius * unit());
+      // 輪の「線の中心」が半径 r に来るように描く（t = T で線が球の輪郭にぴったり重なる）
       const r = v.ringR;
-      place(ring, v.icon.x, v.icon.y, 2 * r * unit());
+      place(ring, v.icon.x, v.icon.y, (2 * r + IC.ringWidth) * unit());
       ring.style.borderWidth = `${IC.ringWidth * unit()}px`;
       ring.style.borderColor = IC.ringColor;
       const flash = Math.abs(v.t - v.T) < CONFIG.timing.flashSec;
