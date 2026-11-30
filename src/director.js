@@ -109,14 +109,15 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     // ホームラン中は球をスロー、ズームする
     const slow = t < stopUntil ? 0 : t < slowUntil ? HR.slowScale : 1;
     const cfg = CONFIG.stages[stages.key]?.cinema;
-    sc.setFovTarget(cinemaOn && cfg ? cfg.fov : t < zoomUntil ? HR.zoomFov : CONFIG.camera.fov);
+    // ズームは球が飛んでいる間だけ（球が消えたあとはカメラの戻りに任せる。戻りの途中でズームに引き戻さない）
+    sc.setFovTarget(cinemaOn && cfg ? cfg.fov : ball.inFlight() && t < zoomUntil ? HR.zoomFov : CONFIG.camera.fov);
     ball.update(dt * slow);
     // 打球の光の尾
     if (ball.inFlight() && trailColor && slow > 0) trail.burst(ball.position(), trailColor, IM.trail.perFrame);
     cinema();
 
     if (inTitle && !ball.inFlight()) sc.drift(t);
-    else sc.follow(ball.inFlight() ? ball.position() : null, dt);
+    else sc.follow(ball.inFlight() ? ball.position() : null, dt, t);
   }
 
   return { reset, contact, update, homeRun, stopLeft: (t) => stopUntil - t };

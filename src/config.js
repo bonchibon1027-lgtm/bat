@@ -6,7 +6,7 @@ export const CONFIG = {
   star: { home: { x: 1.5, y: 1.5 }, diameter: 0.5, grabRadius: 0.6, clampMin: -0.25, clampMax: 3.25, heldScale: 1.2 },
   icon: { radius: 0.15, ringStart: 0.60, ringMin: 0.02, ringWidth: 0.04, ringColor: '#FFD54A' },
   // restSec: 打球・結果のあとの間（次の球の準備に入るまで）
-  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, restSec: 2.0, skipMinSec: 0.3, resultTextSec: 0.9, cameraReturnSec: 0.4, flashSec: 0.06 },
+  timing: { setSec: 0.6, windupSec: 0.8, swingWindowSec: 0.25, resultSec: 2.2, restSec: 2.0, skipMinSec: 0.3, resultTextSec: 0.9, cameraReturnSec: 0.9, flashSec: 0.06 },
   targetJitter: 0.35,
   judge: {
     ranks: [

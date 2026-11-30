@@ -43,6 +43,11 @@ export function installDebug({ params, debug, sc, batter, audio, hud, ball, now,
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     },
     quad: () => getQuad(),
+    // カメラの位置・向き・画角（なめらかさの確認用）
+    camera: () => {
+      const c = sc.camera;
+      return { p: c.position.toArray(), q: c.quaternion.toArray(), fov: c.fov };
+    },
     stopUntil: stopLeft,
     sounds: () => audio.loaded(),
     soundLog: () => audio.log(),

@@ -28,8 +28,14 @@ export function createScene(canvas) {
   camera.lookAt(look);
   let fovTarget = C.fov;
   let override = null; // 確認用の固定カメラ [位置, 注視点]
-  const steady = camera.position.clone(); // 揺れを足す前のカメラ位置
+  const basePos = camera.position.clone(); // 基準のカメラ位置
   const shake = { amp: 0, sec: 1, left: 0 };
+  // カメラの状態：'base'（基準）/ 'cinema'（外野カメラ）/ 'drift'（タイトルの揺れ）/ 'return'（基準へ戻る途中）
+  // 戻りは、決まった時間（cameraReturnSec）でかならず終わる（次の球の準備より短い）。途中で飛ばさないのでカクつかない
+  let mode = 'base';
+  let hadTarget = false;
+  const ret = { t0: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: C.fov };
+  const smoother = (u) => u * u * u * (u * (u * 6 - 15) + 10); // 始まりと終わりがなめらか
   let cinema = null; // 外野カメラの位置（あるあいだ、カメラはそこへ動き、球を見続ける）
 
   // 基準のカメラ（打ったあとに動く前の位置）。窓の見え方の計算に使う
@@ -42,6 +48,14 @@ export function createScene(canvas) {
     const dir = p.sub(baseCam.position).normalize();
     const k = -baseCam.position.z / dir.z;
     return { x: baseCam.position.x + dir.x * k, y: baseCam.position.y + dir.y * k, z: 0 };
+  }
+
+  function startReturn(now) {
+    mode = 'return';
+    ret.t0 = now;
+    ret.pos.copy(camera.position);
+    ret.look.copy(look);
+    ret.fov = camera.fov;
   }
 
   function resize() {
@@ -58,11 +72,12 @@ export function createScene(canvas) {
     resize,
     render: () => renderer.render(scene, camera),
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
-    // カメラを基準の位置・向き・画角へ一瞬でそろえる（球を放つ瞬間に呼ぶ：窓の位置と 3D の着地点を確実に合わせる）
+    // カメラを基準の位置・向き・画角へ一瞬でそろえる（球を放つ瞬間の念のための保険。戻りは、ふつうそれまでに終わっている）
     snapToBase() {
       cinema = null;
-      steady.set(...C.position);
-      camera.position.copy(steady);
+      mode = 'base';
+      hadTarget = false;
+      camera.position.copy(basePos);
       look.copy(base);
       camera.fov = C.fov;
       camera.updateProjectionMatrix();
@@ -88,30 +103,41 @@ export function createScene(canvas) {
       const h = renderer.domElement.clientHeight;
       return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
     },
-    // 注視点を寄せる（target があれば 10%、なければ基準へ戻す）。位置も基準へ戻す
-    follow(target, dt) {
+    // 毎フレーム：target（追う球。なければ null）があれば注視点を毎フレーム 10% ずつ寄せる。
+    // 追い終わったら、位置・注視点・画角を、決まった時間でなめらかに基準へ戻す
+    // now: 今の秒（戻りの時間は、フレームの速さに関係なく実際の経過時間で測る）
+    follow(target, dt, now) {
       if (override) { this.applyOverride(); return; }
       if (cinema) {
+        mode = 'cinema';
         camera.position.lerp(cinema, C.cinemaMove);
         // 球そのものより少し下を見る（空ばかりにならず、スタンドも映る）
         if (target) look.lerp(new THREE.Vector3(target.x, target.y * C.cinemaLookY, target.z), C.cinemaLook);
         this.fovStep(dt);
         camera.lookAt(look);
+        hadTarget = true;
         return;
       }
-      const k = Math.min(1, dt / CONFIG.timing.cameraReturnSec);
-      if (target) {
-        look.lerp(new THREE.Vector3(target.x, target.y, target.z), C.follow);
-      } else {
-        look.set(lerp(look.x, base.x, k), lerp(look.y, base.y, k), lerp(look.z, base.z, k));
+      // 外野カメラやタイトルの揺れが終わった / 球を追い終わった：基準へ戻り始める
+      if (mode === 'cinema' || mode === 'drift' || (mode === 'base' && hadTarget && !target)) startReturn(now);
+      hadTarget = Boolean(target);
+      const ball = target ? new THREE.Vector3(target.x, target.y, target.z) : null;
+
+      if (mode === 'return') {
+        const u = Math.min(1, (now - ret.t0) / CONFIG.timing.cameraReturnSec);
+        const e = smoother(u);
+        camera.position.lerpVectors(ret.pos, basePos, e);
+        if (ball) look.lerp(ball, C.follow); else look.lerpVectors(ret.look, base, e);
+        camera.fov = lerp(ret.fov, C.fov, e);
+        camera.updateProjectionMatrix();
+        camera.lookAt(look);
+        if (u >= 1) { mode = 'base'; camera.fov = C.fov; camera.updateProjectionMatrix(); }
+        return;
       }
-      steady.set(
-        lerp(steady.x, C.position[0], k),
-        lerp(steady.y, C.position[1], k),
-        lerp(steady.z, C.position[2], k),
-      );
-      // 揺れ：残り時間に合わせて弱まるランダムなずれ
-      camera.position.copy(steady);
+
+      // 基準：カメラは動かさず、球があればそちらを向く。揺れ：残り時間に合わせて弱まるランダムなずれ
+      if (ball) look.lerp(ball, C.follow); else look.copy(base);
+      camera.position.copy(basePos);
       if (shake.left > 0) {
         const a = shake.amp * (shake.left / shake.sec);
         camera.position.x += (Math.random() * 2 - 1) * a;
@@ -121,9 +147,8 @@ export function createScene(canvas) {
       this.fovStep(dt);
       camera.lookAt(look);
     },
-    // 外野カメラ：位置を渡すと動き始め、null で解除（今の位置から基準へなめらかに戻る）
+    // 外野カメラ：位置を渡すと動き始め、null で解除（follow が基準へなめらかに戻す）
     setCinema(pos) {
-      if (!pos) steady.copy(camera.position);
       cinema = pos ? pos.clone() : null;
     },
     // 画面を揺らす（amp: m、sec: 秒）
@@ -147,8 +172,8 @@ export function createScene(canvas) {
     drift(t) {
       if (override) { this.applyOverride(); return; }
       const d = S.drift;
+      mode = 'drift';
       camera.position.set(C.position[0] + Math.sin(t * d.rate) * d.amp, C.position[1], C.position[2]);
-      steady.copy(camera.position);
       look.copy(base);
       camera.lookAt(look);
     },

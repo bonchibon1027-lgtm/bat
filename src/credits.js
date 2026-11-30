@@ -4,6 +4,7 @@ export const CREDITS = [
   { use: "実況の声（ストライク・三振・新記録・おめでとう）", title: "Announcer Voice Pack (Sports, Female)", author: "WinterWalrus", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", url: "https://opengameart.org/content/announcer-voice-pack-sports-female", changes: "音量調整" },
   { use: "ハイスコア更新のジングル", title: "Video Game Cheerful Ending", author: "Almitory", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/", url: "https://opengameart.org/content/video-game-cheerful-ending", changes: "音量調整" },
   { use: "BGM（プレイ中）", title: "Ballpark", author: "James Catania (jamescatania1)", license: "CC BY 3.0", licenseUrl: "https://creativecommons.org/licenses/by/3.0/", url: "https://opengameart.org/content/ballpark-0", changes: "ループ化・音量調整" },
+  { use: "数人の拍手（球場以外の観客）", title: "Well Done", author: "qubodup", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/well-done", changes: "切り出し・フェード・音量調整" },
   { use: "素振りの音", title: "Swishes Sound Pack", author: "artisticdude", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/swishes-sound-pack", changes: "" },
   { use: "花火の音", title: "25 CC0 bang / firework SFX", author: "rubberduck", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/25-cc0-bang-firework-sfx", changes: "" },
   { use: "公園・河原の環境音", title: "Park ambiences", author: "Thimras", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/park-ambiences", changes: "切り出し・ループ化" },
@@ -15,7 +16,7 @@ export const CREDITS = [
 
 export const CREDITS_OTHER = [
   { use: "ホームランの歓声・打球音", note: "ユーザー提供（出典は不明）" },
-  { use: "ミットの音・観客の落胆の声・数人の拍手", note: "このゲーム用にコードで合成（素材が見つからなかったため）" },
+  { use: "ミットの音・観客の落胆の声", note: "このゲーム用にコードで合成（素材が見つからなかったため）" },
   { use: "ホームランの場内アナウンスの声", note: "音声合成 eSpeak NG で作成し、球場アナウンス風の加工をしたもの" },
   { use: "ロゴ・アイコン", note: "ユーザー提供" },
 ];

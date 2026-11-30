@@ -8,6 +8,7 @@
 | 実況の声（ストライク・三振・新記録・おめでとう） | [Announcer Voice Pack (Sports, Female)](https://opengameart.org/content/announcer-voice-pack-sports-female) | WinterWalrus | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
 | ハイスコア更新のジングル | [Video Game Cheerful Ending](https://opengameart.org/content/video-game-cheerful-ending) | Almitory | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 音量調整 |
 | BGM（プレイ中） | [Ballpark](https://opengameart.org/content/ballpark-0) | James Catania (jamescatania1) — music by James Catania | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | ループ化・音量調整 |
+| 数人の拍手（球場以外の観客） | [Well Done](https://opengameart.org/content/well-done) | qubodup | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し・フェード・音量調整 |
 | 素振りの音 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
 | 花火の音 | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | なし |
 | 公園・河原の環境音 | [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 切り出し・ループ化 |
@@ -19,7 +20,7 @@
 ## その他
 
 - ホームランの歓声・打球音：ユーザー提供（出典は不明）
-- ミットの音・観客の落胆の声・数人の拍手：このゲーム用にコードで合成（素材が見つからなかったため）
+- ミットの音・観客の落胆の声：このゲーム用にコードで合成（素材が見つからなかったため）
 - ホームランの場内アナウンスの声：音声合成 eSpeak NG で作成し、球場アナウンス風の加工をしたもの
 - ロゴ・アイコン：ユーザー提供
 
