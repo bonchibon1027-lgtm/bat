@@ -168,12 +168,13 @@ export const CONFIG = {
     files: [
       'swing1', 'swing2', 'mitt', 'groan', 'cheer_big', 'cheer_small', 'applause',
       'amb_stadium', 'amb_cage', 'amb_river', 'amb_park', 'amb_city',
+      'claps_few', 'groan_few', 'voice_homerun_ja', 'voice_homerun_en',
       'voice_strike', 'voice_strikeout', 'voice_newrecord', 'voice_congrats',
       'click', 'just', 'combo', 'result', 'record', 'firework1', 'firework2', 'firework3',
     ],
     // 名前ごとの音量（1 = ファイルのまま）
     vol: {
-      swing: 0.7, mitt: 0.95, groan: 0.5, groanSmall: 0.28, cheerBig: 0.9, cheerA: 0.75, cheerB: 0.5, applause: 0.6,
+      swing: 0.7, mitt: 0.95, homeRunVoice: 0.85,
       voice: 0.7, click: 0.55, just: 0.5, combo: 0.45, result: 0.6, record: 0.7, firework: 0.5,
     },
     // 背景ごとの環境音（ループ）と音量。フェードイン・アウトの秒数
@@ -181,6 +182,19 @@ export const CONFIG = {
       byStage: { stadium: 'amb_stadium', cage: 'amb_cage', river: 'amb_river', park: 'amb_park', rooftop: 'amb_city' },
       vol: { stadium: 0.5, cage: 0.55, river: 0.45, park: 0.45, rooftop: 0.4 },
       fadeInSec: 1.5, fadeOutSec: 1.0,
+    },
+    // ホームランの場内アナウンスの声（球場だけ）。null で鳴らさない。'voice_homerun_ja'（日本語）/ 'voice_homerun_en'（英語）
+    homeRunVoice: 'voice_homerun_ja',
+    homeRunVoiceDelay: 0.35,
+    // 背景ごとの観客の反応。[音の名前, 音量] を重ねて鳴らす（空 = 鳴らさない）
+    //   S / A / B = 当たりの歓声、miss = 空振り・見逃しの落胆、C = 凡打の小さな落胆、end = 終了時の拍手
+    //   announcer = 場内アナウンス、umpire = 審判の「ストライク」、firework = 花火の音量の倍率
+    reaction: {
+      stadium: { S: [['cheer_big', 0.9]], A: [['cheer_small', 0.75]], B: [['cheer_small', 0.5]], miss: [['groan', 0.5]], C: [['groan', 0.28]], end: [['applause', 0.6]], announcer: true, umpire: true, firework: 1 },
+      cage: { S: [['claps_few', 0.9]], A: [['claps_few', 0.6]], B: [['claps_few', 0.4]], miss: [['groan_few', 0.45]], C: [['groan_few', 0.22]], end: [['claps_few', 0.8]], announcer: false, umpire: true, firework: 0.4 },
+      river: { S: [['claps_few', 0.75]], A: [['claps_few', 0.5]], B: [['claps_few', 0.32]], miss: [['groan_few', 0.28]], C: [], end: [['claps_few', 0.65]], announcer: false, umpire: false, firework: 0.4 },
+      park: { S: [['claps_few', 0.8], ['cheer_small', 0.12]], A: [['claps_few', 0.55]], B: [['claps_few', 0.36]], miss: [['groan_few', 0.3]], C: [], end: [['claps_few', 0.75], ['cheer_small', 0.1]], announcer: false, umpire: false, firework: 0.4 },
+      rooftop: { S: [], A: [], B: [], miss: [], C: [], end: [], announcer: false, umpire: false, firework: 0.4 },
     },
     // 見逃し・空振りで「ストライク」の声を出す割合 / コンボ音（comboFrom 以降、続くほど高く）
     voiceRate: 0.5,

@@ -46,7 +46,7 @@ const pickStage = (prev) => {
   const list = CONFIG.stages.order.filter((k) => k !== prev);
   return list[Math.floor(Math.random() * list.length)];
 };
-let stage = pickStage(null);
+let stage = CONFIG.stages.order.includes(params.get('stage')) ? params.get('stage') : pickStage(null); // ?stage=名前 は確認用
 let contact = null; // ミート待ち { at, r }：バットが球に届いた時刻に打球を飛ばす
 let fps = 0;
 let frames = 0;
@@ -133,7 +133,7 @@ function startGame(modeKey) {
   sparks.clear();
   ball.hide();
   contact = null;
-  stage = pickStage(stage);
+  stage = params.get('stage') ? stage : pickStage(stage);
   stages.set(stage);
   sound.enterStage(stage);
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });

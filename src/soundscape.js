@@ -15,6 +15,7 @@ export function createSoundscape(audio) {
   let pitch = null;      // 今の球 { releaseAt, T }
   let mittDone = false;  // この球でミットの音を鳴らしたか
   let hitThisPitch = false;
+  let profile = A.reaction.stadium; // 今の背景の観客の反応
 
   // 球がミットに入る音（T の時刻、またはそれより遅く決まったとき）
   function mitt(delay = 0) {
@@ -23,21 +24,25 @@ export function createSoundscape(audio) {
     audio.play('mitt', V.mitt, around(1, 0.05), delay);
   }
 
-  function groan(gain, delay = 0.25) {
-    audio.play('groan', gain, around(1, 0.06), delay);
+  // 観客の音を重ねて鳴らす（背景ごとの表 A.reaction から）
+  function crowd(layers, delay, rate = 1) {
+    layers.forEach(([name, gain]) => audio.play(name, gain, around(rate, 0.04), delay));
   }
 
   // 審判の「ストライク」（毎回ではなく voiceRate の割合で）
   function strikeCall(delay) {
-    if (Math.random() < A.voiceRate) audio.play('voice_strike', V.voice, 1, delay);
+    if (profile.umpire && Math.random() < A.voiceRate) audio.play('voice_strike', V.voice, 1, delay);
   }
 
   return {
     // 背景が決まった：環境音を流し始める / 止める
-    enterStage(stage) { audio.startAmbience(A.ambience.byStage[stage], A.ambience.vol[stage]); },
+    enterStage(stage) {
+      profile = A.reaction[stage];
+      audio.startAmbience(A.ambience.byStage[stage], A.ambience.vol[stage]);
+    },
     leave() { audio.stopAmbience(); },
     click() { audio.play('click', V.click); },
-    firework() { audio.play(pick(FIREWORK_NAMES), V.firework, around(1, 0.12)); },
+    firework() { audio.play(pick(FIREWORK_NAMES), V.firework * profile.firework, around(1, 0.12)); },
 
     onPitch(p) {
       pitch = { releaseAt: p.releaseAt, T: p.T };
@@ -59,11 +64,11 @@ export function createSoundscape(audio) {
         // 球はそのままミットへ（まだ届いていなければ、届く時刻に）
         const wait = pitch ? Math.max(0, pitch.releaseAt + pitch.T - r.at) : 0;
         mitt(wait);
-        groan(V.groan, wait + 0.3);
+        crowd(profile.miss, wait + 0.3);
         strikeCall(wait + 0.45);
       } else if (r.rank === 'LOOKED') {
         mitt(A.mittLateSec); // 星をつかんだまま見逃したときだけ、ここで鳴る
-        groan(V.groan, 0.25);
+        crowd(profile.miss, 0.25);
         strikeCall(0.4);
       }
     },
@@ -71,13 +76,14 @@ export function createSoundscape(audio) {
     // バットが球に届いた瞬間（combo: 今の連続数）
     onContact(r, combo) {
       if (r.rank === 'S') {
-        audio.play('cheer_big', V.cheerBig, 1, 0.3);
+        crowd(profile.S, 0.3);
+        if (profile.announcer && A.homeRunVoice) audio.play(A.homeRunVoice, V.homeRunVoice, 1, A.homeRunVoiceDelay);
       } else if (r.rank === 'A') {
-        audio.play('cheer_small', V.cheerA, 1, 0.15);
+        crowd(profile.A, 0.15);
       } else if (r.rank === 'B') {
-        audio.play('cheer_small', V.cheerB, 0.95, 0.15);
+        crowd(profile.B, 0.15, 0.97);
       } else if (r.rank === 'C') {
-        groan(V.groanSmall, 0.3);
+        crowd(profile.C, 0.3);
       }
       if (HIT_RANKS.includes(r.rank) && Math.abs(r.dt) <= CONFIG.hud.justSec) {
         audio.play('just', V.just, 1, 0.05);
@@ -100,7 +106,7 @@ export function createSoundscape(audio) {
         audio.play('record', V.record, 1, 1.4);
         audio.play('voice_newrecord', V.voice, 1, 3.0);
       } else if (summary.rank === 'S' || summary.rank === 'A') {
-        audio.play('applause', V.applause, 1, 0.6);
+        crowd(profile.end, 0.6);
         audio.play('voice_congrats', V.voice, 1, 1.5);
       }
     },
