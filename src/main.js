@@ -188,6 +188,6 @@ CONFIG.audio.files.forEach((name) => audio.load(name, audioUrl(name)));
 document.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('button')) sound.click();
 }, true);
-bindInput(hud.windowEl, hud, () => game);
+bindInput(hud.windowEl, hud, () => game, () => { sound.onSkip(); director.skip(); });
 showTitle();
 requestAnimationFrame(frame);

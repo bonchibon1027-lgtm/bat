@@ -120,5 +120,10 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     else sc.follow(ball.inFlight() ? ball.position() : null, dt, t);
   }
 
-  return { reset, contact, update, homeRun, stopLeft: (t) => stopUntil - t };
+  // 演出をスキップした：まだ打ち上げていない花火は取りやめる（花火の音だけ後から鳴らないように）
+  function skip() {
+    bursts = [];
+  }
+
+  return { reset, contact, update, homeRun, skip, stopLeft: (t) => stopUntil - t };
 }

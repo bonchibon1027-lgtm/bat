@@ -2,12 +2,13 @@
 import { CONFIG } from './config.js';
 
 // getGame: 現在のゲームを返す関数（ゲームはモードごとに作り直すため）
-export function bindInput(element, hud, getGame) {
+// onSkip: 打球のあとの待ちを飛ばしたときに呼ぶ（演出の音を止めるなど）
+export function bindInput(element, hud, getGame, onSkip) {
   const sec = (e) => e.timeStamp / CONFIG.time.msPerSec;
   // 打球のあとの待ちを、画面のどこかをタップして飛ばす（捕捉フェーズで、星をつかむ処理より先に）
   document.addEventListener('pointerdown', (e) => {
     const g = getGame();
-    if (g) g.skip(sec(e));
+    if (g && g.skip(sec(e)) && onSkip) onSkip();
   }, true);
   element.addEventListener('pointerdown', (e) => {
     const g = getGame();

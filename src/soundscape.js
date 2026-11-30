@@ -16,6 +16,7 @@ export function createSoundscape(audio) {
   let mittDone = false;  // この球でミットの音を鳴らしたか
   let hitThisPitch = false;
   let profile = A.reaction.stadium; // 今の背景の観客の反応
+  let duckTimer = null;             // BGM を下げたあと、戻すタイマー
 
   // 球がミットに入る音（T の時刻、またはそれより遅く決まったとき）
   function mitt(delay = 0) {
@@ -27,14 +28,17 @@ export function createSoundscape(audio) {
     audio.play('mitt', V.mitt * (m.gainMin + (m.gainMax - m.gainMin) * k), around(m.rateMin + (m.rateMax - m.rateMin) * k, 0.02), delay);
   }
 
-  // 観客の音を重ねて鳴らす（背景ごとの表 A.reaction から）
-  function crowd(layers, delay, rate = 1) {
-    layers.forEach(([name, gain]) => audio.play(name, gain, around(rate, 0.04), delay));
+  // 観客の音を重ねて鳴らす（背景ごとの表 A.reaction から）。role の確率（chance）に当たったときだけ。
+  // 演出の音は group 'show' にして、スキップで止められるようにする（終了時の拍手は 'end'）
+  function crowd(role, delay, rate = 1) {
+    if (Math.random() >= (profile.chance[role] ?? 1)) return;
+    const group = role === 'end' ? 'end' : 'show';
+    profile[role].forEach(([name, gain]) => audio.play(name, gain, around(rate, 0.04), delay, group));
   }
 
   // 審判の「ストライク」（毎回ではなく voiceRate の割合で）
   function strikeCall(delay) {
-    if (profile.umpire && Math.random() < A.voiceRate) audio.play('voice_strike', V.voice, 1, delay);
+    if (profile.umpire && Math.random() < A.voiceRate) audio.play('voice_strike', V.voice, 1, delay, 'show');
   }
 
   return {
@@ -48,10 +52,17 @@ export function createSoundscape(audio) {
     // ホームランの間だけ BGM を下げる（歓声と打球音を聞かせる）
     duckBgm() {
       audio.bgmLevel(A.bgm.duckMult, A.bgm.duckSec);
-      setTimeout(() => audio.bgmLevel(1, A.bgm.fadeInSec), A.bgm.duckHoldSec * CONFIG.time.msPerSec);
+      clearTimeout(duckTimer);
+      duckTimer = setTimeout(() => audio.bgmLevel(1, A.bgm.fadeInSec), A.bgm.duckHoldSec * CONFIG.time.msPerSec);
+    },
+    // 演出をスキップした：歓声・拍手・落胆・花火・場内アナウンスを止め、下げていた BGM を戻す
+    onSkip() {
+      audio.cut('show');
+      clearTimeout(duckTimer);
+      audio.bgmLevel(1, A.bgm.fadeInSec);
     },
     click() { audio.play('click', V.click); },
-    firework() { audio.play(pick(FIREWORK_NAMES), V.firework * profile.firework, around(1, 0.12)); },
+    firework() { audio.play(pick(FIREWORK_NAMES), V.firework * profile.firework, around(1, 0.12), 0, 'show'); },
 
     onPitch(p) {
       pitch = { releaseAt: p.releaseAt, T: p.T, speedKmh: p.speedKmh };
@@ -73,11 +84,11 @@ export function createSoundscape(audio) {
         // 球はそのままミットへ（まだ届いていなければ、届く時刻に）
         const wait = pitch ? Math.max(0, pitch.releaseAt + pitch.T - r.at) : 0;
         mitt(wait);
-        crowd(profile.miss, wait + 0.3);
+        crowd('miss', wait + 0.3);
         strikeCall(wait + 0.45);
       } else if (r.rank === 'LOOKED') {
         mitt(A.mittLateSec); // 星をつかんだまま見逃したときだけ、ここで鳴る
-        crowd(profile.miss, 0.25);
+        crowd('miss', 0.25);
         strikeCall(0.4);
       }
     },
@@ -85,14 +96,14 @@ export function createSoundscape(audio) {
     // バットが球に届いた瞬間（combo: 今の連続数）
     onContact(r, combo) {
       if (r.rank === 'S') {
-        crowd(profile.S, 0.3);
-        if (profile.announcer && A.homeRunVoice) audio.play(A.homeRunVoice, V.homeRunVoice, 1, A.homeRunVoiceDelay);
+        crowd('S', 0.3);
+        if (profile.announcer && A.homeRunVoice) audio.play(A.homeRunVoice, V.homeRunVoice, 1, A.homeRunVoiceDelay, 'show');
       } else if (r.rank === 'A') {
-        crowd(profile.A, 0.15);
+        crowd('A', 0.15);
       } else if (r.rank === 'B') {
-        crowd(profile.B, 0.15, 0.97);
+        crowd('B', 0.15, 0.97);
       } else if (r.rank === 'C') {
-        crowd(profile.C, 0.3);
+        crowd('C', 0.3);
       }
       if (HIT_RANKS.includes(r.rank) && Math.abs(r.dt) <= CONFIG.hud.justSec) {
         audio.play('just', V.just, 1, 0.05);
@@ -116,7 +127,7 @@ export function createSoundscape(audio) {
         audio.play('record', V.record, 1, 1.4);
         audio.play('voice_newrecord', V.voice, 1, 3.0);
       } else if (summary.rank === 'S' || summary.rank === 'A') {
-        crowd(profile.end, 0.6);
+        crowd('end', 0.6);
         audio.play('voice_congrats', V.voice, 1, 1.5);
       }
     },

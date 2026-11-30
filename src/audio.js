@@ -59,7 +59,9 @@ export function createAudio() {
 
   // 読み込んだ効果音を鳴らす。読み込めていなければ false
   // gain: 音量 / rate: 再生速度（高くすると音も高くなる）/ delay: 何秒後に鳴らすか
-  function playBuffer(name, gainValue = 1, rate = 1, delay = 0) {
+  // group を付けて鳴らした音は、あとで cut(group) でまとめて止められる（まだ鳴り始めていない予約の音も止まる）
+  const live = new Set(); // { src, gain, group }
+  function playBuffer(name, gainValue = 1, rate = 1, delay = 0, group = null) {
     const buf = buffers[name];
     if (!buf) return false;
     const src = ctx.createBufferSource();
@@ -70,9 +72,30 @@ export function createAudio() {
     src.connect(g);
     g.connect(ctx.destination);
     src.start(ctx.currentTime + delay);
-    log.push({ name, gain: +gainValue.toFixed(2), rate: +rate.toFixed(2), at: +ctx.currentTime.toFixed(2) });
+    if (group) {
+      const item = { src, gain: g, group };
+      live.add(item);
+      src.onended = () => live.delete(item);
+    }
+    log.push({ name, gain: +gainValue.toFixed(2), rate: +rate.toFixed(2), at: +ctx.currentTime.toFixed(2), group });
     if (log.length > A.logMax) log.shift();
     return true;
+  }
+
+  // group の音を、短いフェードで止める。鳴る予定でまだ始まっていない音も、鳴らさない
+  function cut(group, fade = A.cutFadeSec) {
+    const t = ctx.currentTime;
+    let n = 0;
+    live.forEach((item) => {
+      if (item.group !== group) return;
+      item.gain.gain.cancelScheduledValues(t);
+      item.gain.gain.setValueAtTime(item.gain.gain.value, t);
+      item.gain.gain.linearRampToValueAtTime(0, t + fade);
+      item.src.stop(t + fade + 0.02);
+      live.delete(item);
+      n += 1;
+    });
+    if (n > 0) log.push({ name: `cut ${group} (${n})`, gain: 0, rate: 1, at: +t.toFixed(2), group: null });
   }
 
   // ループ再生の 1 チャンネル（環境音と BGM で 1 つずつ）。同時に 1 つだけ。切り替えるときは前のをフェードアウトする
@@ -145,10 +168,12 @@ export function createAudio() {
     log: () => log.slice(),
     clearLog() { log.length = 0; },
     // 効果音を鳴らす（読み込めていなければ false）
-    play(name, gainValue, rate, delay) {
+    play(name, gainValue, rate, delay, group) {
       if (!ensure()) return false;
-      return playBuffer(name, gainValue, rate, delay);
+      return playBuffer(name, gainValue, rate, delay, group);
     },
+    cut(group, fade) { if (ctx) cut(group, fade); },
+    liveCount: (group) => [...live].filter((i) => !group || i.group === group).length,
     has: (name) => Boolean(buffers[name]),
     startAmbience(name, g) { if (!ensure()) return false; channels(); return ambCh.start(name, g); },
     stopAmbience() { if (ctx) { channels(); ambCh.stop(); } },
@@ -158,7 +183,7 @@ export function createAudio() {
     bgmLevel(mult, sec) { if (ctx) { channels(); bgmCh.level(mult, sec); } },
     homeRun() {
       if (!ensure()) return;
-      playBuffer('homerun', A.homeRunGain);
+      playBuffer('homerun', A.homeRunGain); // 打球音（スキップしても止めない）
     },
     // 投球のリリース：風切り音
     whoosh() {

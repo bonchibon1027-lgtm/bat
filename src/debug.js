@@ -52,5 +52,6 @@ export function installDebug({ params, debug, sc, batter, audio, hud, ball, now,
     sounds: () => audio.loaded(),
     soundLog: () => audio.log(),
     clearSoundLog: () => audio.clearLog(),
+    liveSounds: (group) => audio.liveCount(group),
   };
 }
