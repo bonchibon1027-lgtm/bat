@@ -2,6 +2,8 @@
 
 ピッチャーが投げた球を、画面下の 3×3 ウィンドウで「星を球のアイコンに重ね、縮む輪が球に重なった瞬間に指を離す」だけで打つ、3D のバッティングゲームです。スマホの縦持ち・1 本の指で遊べます（PC のマウスでも可）。
 
+**遊ぶ**：https://bonchibon1027-lgtm.github.io/bat/ （スマホのブラウザでも開けます）
+
 ## 遊び方
 
 1. タイトルでモードを選ぶ（かんたん／ふつう／むずかしい／エンドレス）
@@ -20,6 +22,8 @@ npm test             # 単体テスト（Vitest）
 npm run build        # 本番ビルド（dist/）
 npm run build:single # 1 ファイル版（dist/sukatto-bat.html。ダブルクリックで開ける）
 ```
+
+main に push すると、GitHub Actions がテストとビルドをして GitHub Pages に公開します（.github/workflows/pages.yml）。
 
 URL に `?debug=1` を付けると、右上にずれ（Δt・d）・ランク・FPS・状態が出ます。
 
