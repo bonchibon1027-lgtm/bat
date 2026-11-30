@@ -62,7 +62,7 @@ export const CONFIG = {
   body: {
     hipY: 0.97, hipW: 0.095, thigh: 0.44, shin: 0.44, foot: 0.27,
     spine: 0.1, torso: 0.4, shoulderW: 0.19, neck: 0.1, headR: 0.112,
-    upperArm: 0.29, foreArm: 0.26, hand: 0.05,
+    upperArm: 0.29, foreArm: 0.26, hand: 0.05, ankleH: 0.08, // ankleH：足首から靴底までの高さ
   },
   render: { exposure: 1.05, shadowSize: 1.3, shadowOpacity: 0.45, poseSmooth: 12 },
   batter: {
@@ -78,7 +78,8 @@ export const CONFIG = {
     // 姿勢の値：hands = 両手の握り [x, y, z]、yaw / pitch = バットの向き（水平の角度 / 仰角、rad）
     //   yaw 0 = 本塁の方、+π/2 = 投手の方、−π/2 = 捕手の方。pelvis / chest = 腰と胸のひねり
     //   shift = 体重移動（投手側へ m）、legs = [前ももの上げ, 前ひざ, 後ろもも, 後ろひざ, 後ろかかと]
-    legSpread: 0.3, crouch: 0.07, lookAtPitcher: 1.35, spineBend: 0.22, legCounter: 1,
+    // legCounter：腰のひねりを足でどれだけ打ち消すか（1 = 足は地面に固定、0 = 腰と一緒に回る）。前足は少し開き、後ろ足は腰と一緒に回ってつま先で返す
+    legSpread: 0.3, crouch: 0.07, lookAtPitcher: 1.35, spineBend: 0.22, legCounter: { front: 0.55, back: 0.1 },
     // 球が近づく間に「ため」に入る（T の loadSec 前から）
     loadSec: 0.35,
     //   elbowL / elbowR = ひじを向ける方向（胸の座標：前 = +z、左 = +x）。前の腕 = 左、後ろの腕 = 右
@@ -92,8 +93,9 @@ export const CONFIG = {
       [0, 'LOAD'],
       [0.06, { hands: [-0.14, 1.18, 0.2], yaw: -1.7, pitch: 0.4, pelvis: 0.35, chest: -0.2, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1], elbowL: [0.4, -1, 0.2], elbowR: [-0.5, -1, -0.1] }],
       [0.12, { hands: [0.02, 1.05, 0.36], yaw: 0.15, pitch: -0.03, pelvis: 0.8, chest: 0.0, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3], elbowL: [0.5, -1, 0], elbowR: [-0.2, -1, 0.3] }],
-      [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.22, 0.15, 0.0, 0.9, 0.45], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
-      [0.48, { hands: [0.16, 1.42, -0.02], yaw: 3.55, pitch: 0.55, pelvis: 1.25, chest: 0.75, shift: 0.1, spineZ: -0.05, legs: [-0.2, 0.15, 0.05, 0.9, 0.55], elbowL: [1, 0.2, -0.2], elbowR: [-0.1, -0.4, 1] }],
+      [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.18, 0.12, -0.45, 0.9, 0.5], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
+      // フィニッシュ：胸は投手の方、両手は前の肩の上、バットは背中側（捕手側）へ斜め下に巻き付ける。後ろ足はつま先で返す
+      [0.5, { hands: [0.0, 1.52, -0.2], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0, -0.5, 1] }],
     ],
     contactIndex: 2,
   },
@@ -122,7 +124,8 @@ export const CONFIG = {
   },
   ball: { color: '#FFFFFF' },
   // ホームランの特殊演出
-  homeRun: { slowScale: 0.35, slowSec: 2.4, zoomFov: 34, zoomSec: 0.8, fxSec: 2.6, bursts: 4, burstCount: 70, bannerSec: 2.2, flashSec: 0.6, text: 'HOME RUN!' },
+  // hitStopSec：ミートの瞬間にバット・体・球を止める時間 / shake：画面の揺れ（m）と長さ
+  homeRun: { hitStopSec: 0.16, shakeAmp: 0.07, shakeSec: 0.45, slowScale: 0.35, slowSec: 2.4, zoomFov: 34, zoomSec: 0.8, fxSec: 2.6, bursts: 4, burstCount: 70, bannerSec: 2.2, flashSec: 0.6, text: 'HOME RUN!' },
   hud: {
     starColor: '#FFD54A', starPoints: 5, starInner: 0.45,
     iconColor: '#FFFFFF', ringFlash: '#FFFFFF',

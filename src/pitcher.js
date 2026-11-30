@@ -93,6 +93,9 @@ export function createPitcher(scene) {
     } else {
       applyPose(h, K.SET, smoothK(dt), true);
     }
+    // 足首で、ももの開きを打ち消して靴が横に倒れないようにする
+    h.ankleL.rotation.z = -h.hipL.rotation.z;
+    h.ankleR.rotation.z = -h.hipR.rotation.z;
     ball.visible = phase === 'SET' || phase === 'WINDUP';
   }
 

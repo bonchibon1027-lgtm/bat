@@ -28,6 +28,8 @@ export function createScene(canvas) {
   camera.lookAt(look);
   let fovTarget = C.fov;
   let override = null; // 確認用の固定カメラ [位置, 注視点]
+  const steady = camera.position.clone(); // 揺れを足す前のカメラ位置
+  const shake = { amp: 0, sec: 1, left: 0 };
 
   function resize() {
     const w = renderer.domElement.clientWidth || window.innerWidth;
@@ -52,14 +54,24 @@ export function createScene(canvas) {
       } else {
         look.set(lerp(look.x, base.x, k), lerp(look.y, base.y, k), lerp(look.z, base.z, k));
       }
-      camera.position.set(
-        lerp(camera.position.x, C.position[0], k),
-        lerp(camera.position.y, C.position[1], k),
-        lerp(camera.position.z, C.position[2], k),
+      steady.set(
+        lerp(steady.x, C.position[0], k),
+        lerp(steady.y, C.position[1], k),
+        lerp(steady.z, C.position[2], k),
       );
+      // 揺れ：残り時間に合わせて弱まるランダムなずれ
+      camera.position.copy(steady);
+      if (shake.left > 0) {
+        const a = shake.amp * (shake.left / shake.sec);
+        camera.position.x += (Math.random() * 2 - 1) * a;
+        camera.position.y += (Math.random() * 2 - 1) * a;
+        shake.left -= dt;
+      }
       this.fovStep(dt);
       camera.lookAt(look);
     },
+    // 画面を揺らす（amp: m、sec: 秒）
+    shake(amp, sec) { shake.amp = amp; shake.sec = sec; shake.left = sec; },
     setOverride(pos, at) { override = [pos, at]; },
     applyOverride() {
       camera.position.set(...override[0]);
@@ -80,6 +92,7 @@ export function createScene(canvas) {
       if (override) { this.applyOverride(); return; }
       const d = S.drift;
       camera.position.set(C.position[0] + Math.sin(t * d.rate) * d.amp, C.position[1], C.position[2]);
+      steady.copy(camera.position);
       look.copy(base);
       camera.lookAt(look);
     },

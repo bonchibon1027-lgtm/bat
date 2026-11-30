@@ -48,6 +48,7 @@ let frames = 0;
 let fpsSince = now();
 let slowUntil = 0;   // ホームランのスロー中の終わり時刻
 let zoomUntil = 0;   // ズームの終わり時刻
+let stopUntil = 0;   // ヒットストップの終わり時刻（この間は球も止める）
 let bursts = [];     // これから打ち上げる花火 { at, pos, color }
 
 function showTitle() {
@@ -65,8 +66,12 @@ function homeRun(r) {
   audio.homeRun();
   hud.banner(HR.text);
   hud.flash();
-  slowUntil = r.at + HR.slowSec;
-  zoomUntil = r.at + HR.slowSec;
+  // ミートの瞬間に一瞬止めて（ヒットストップ）、画面を揺らしてから、スローで飛ばす
+  batter.hitStop(r.at, HR.hitStopSec);
+  stopUntil = r.at + HR.hitStopSec;
+  sc.shake(HR.shakeAmp, HR.shakeSec);
+  slowUntil = stopUntil + HR.slowSec;
+  zoomUntil = stopUntil + HR.slowSec;
   const colors = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
   for (let i = 0; i < HR.bursts; i++) {
     bursts.push({
@@ -109,6 +114,7 @@ function startGame(modeKey) {
   bursts = [];
   slowUntil = 0;
   zoomUntil = 0;
+  stopUntil = 0;
   fx.clear();
   ball.hide();
   contact = null;
@@ -176,7 +182,7 @@ function frame() {
   fx.update(dt);
 
   // ホームラン中は球をスロー、ズームする
-  const slow = t < slowUntil ? HR.slowScale : 1;
+  const slow = t < stopUntil ? 0 : t < slowUntil ? HR.slowScale : 1;
   sc.setFovTarget(t < zoomUntil ? HR.zoomFov : CONFIG.camera.fov);
   ball.update(dt * slow);
 
@@ -187,7 +193,10 @@ function frame() {
 }
 
 // ?debug=1 のときだけ、ホームラン演出を外から呼べるようにする（確認用）
-if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: () => batter.swing(now()), resetSwing: () => batter.reset(), info: () => sc.info(), swingAt: (sv) => batter.setDebugProgress(sv) };
+if (debug) window.__dbg = { homeRun: (at) => homeRun({ at: at ?? now() }), swing: () => batter.swing(now()), resetSwing: () => batter.reset(), info: () => sc.info(), swingAt: (sv) => batter.setDebugProgress(sv),
+  // 投球中に呼ぶと、その場でホームランのミートを起こす（ヒットストップの確認用）
+  fakeHomeRun: () => { const at = now(); batter.swing(at); onContact({ r: { rank: 'S', at, t: curPitch ? curPitch.T : 0, dt: 0, dy: 0 }, delay: 0 }); },
+  stopUntil: () => stopUntil - now() };
 
 // ?cam=pitcher / batter / side：人物を近くから見る確認用のカメラ
 const CAMS = {

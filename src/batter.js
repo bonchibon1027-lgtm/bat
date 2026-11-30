@@ -99,15 +99,26 @@ export function createBatter(scene) {
   let swingStart = null;
   let swingFrom = null;
   let debugS = null; // 確認用：スイングの進み具合（0〜1）を固定する
+  let stop = null;   // ヒットストップ { at, sec }
 
   const qEuler = new THREE.Quaternion();
   const qYaw = new THREE.Quaternion();
   const euler = new THREE.Euler();
   // 股関節：腰のひねりを打ち消してから、開き（z）と曲げ（x）をかける
-  function setHip(hip, x, z, pelvisYaw) {
+  function setHip(hip, x, z, pelvisYaw, counter) {
     qEuler.setFromEuler(euler.set(x, 0, z));
-    qYaw.setFromAxisAngle(UP, -pelvisYaw * BT.legCounter);
+    qYaw.setFromAxisAngle(UP, -pelvisYaw * counter);
     hip.quaternion.copy(qYaw.multiply(qEuler));
+  }
+
+  // 低いほうの足首が地面の高さ（靴底が地面）に来るよう、腰の高さを合わせる（足が浮く・めり込むのを防ぐ）
+  const ankleL = new THREE.Vector3();
+  const ankleR = new THREE.Vector3();
+  function groundFeet() {
+    h.root.updateMatrixWorld(true);
+    h.root.worldToLocal(h.ankleL.getWorldPosition(ankleL));
+    h.root.worldToLocal(h.ankleR.getWorldPosition(ankleR));
+    h.pelvis.position.y += BODY.ankleH - Math.min(ankleL.y, ankleR.y);
   }
 
   const tmp = new THREE.Vector3();
@@ -139,11 +150,14 @@ export function createBatter(scene) {
     h.spine.rotation.set(BT.spineBend, 0, spineZ);
     h.chest.rotation.set(0, chestYaw, 0);
     h.head.rotation.set(0, Math.min(1.6, Math.max(-1.5, BT.lookAtPitcher - pelvisYaw - chestYaw)), 0);
-    setHip(h.hipL, l0, BT.legSpread, pelvisYaw);
-    setHip(h.hipR, l2, -BT.legSpread, pelvisYaw);
+    setHip(h.hipL, l0, BT.legSpread, pelvisYaw, BT.legCounter.front);
+    setHip(h.hipR, l2, -BT.legSpread, pelvisYaw, BT.legCounter.back);
     h.kneeL.rotation.set(l1, 0, 0);
     h.kneeR.rotation.set(l3, 0, 0);
-    h.ankleR.rotation.set(l4, 0, 0);
+    // 足首で、ももの開き・曲げを打ち消して靴底を地面と平らに（後ろ足は l4 だけかかとを上げる）
+    h.ankleL.rotation.set(-(l0 + l1), 0, -BT.legSpread);
+    h.ankleR.rotation.set(-(l2 + l3) + l4, 0, BT.legSpread);
+    groundFeet();
 
     // 両手とバット（手は腕の届く範囲に寄せる）
     const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
@@ -161,7 +175,9 @@ export function createBatter(scene) {
   // now: 秒 / dt: 前フレームからの秒
   function update(now, dt = 0) {
     if (swingStart != null || debugS != null) {
-      const t = debugS != null ? debugS * SWING_END : now - swingStart;
+      // ヒットストップ中は、ミートの姿勢で止める
+      const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
+      const t = debugS != null ? debugS * SWING_END : now - swingStart - stopped;
       const vals = SWING_V.slice();
       vals[0] = swingFrom ?? LOAD;
       cur = hermite(SWING_T, vals, t);
@@ -187,9 +203,12 @@ export function createBatter(scene) {
     swing(now) {
       swingFrom = cur.slice();
       swingStart = now;
+      stop = null;
       return CONTACT_SEC;
     },
-    reset() { swingStart = null; swingFrom = null; load = 0; },
+    reset() { swingStart = null; swingFrom = null; load = 0; stop = null; },
+    // ミートの瞬間（at）から sec 秒、スイングを止める（ホームランの手応え）
+    hitStop(at, sec) { stop = { at, sec }; },
     setDebugProgress(s) { debugS = s; swingFrom = null; },
     contactSec: CONTACT_SEC,
     group: h.root,
