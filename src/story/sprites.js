@@ -39,13 +39,21 @@ export function createSprite(ch, expr = '通常') {
   let token = 0;
   function set(e) {
     const mine = ++token;
+    if (canvas.width !== G.w || canvas.height !== G.h) { canvas.width = G.w; canvas.height = G.h; }
     ctx.clearRect(0, 0, G.w, G.h);
     paint(ctx, ch, e);
     // 用意された絵があれば上書き（なければ 404 になるだけ。ドットの自動絵のまま）
     const url = `${base}${STORY.chars.dir}${ch.sprite}_${e}.png`;
     if (missing.has(url)) return;
     const img = new Image();
-    img.onload = () => { if (mine === token) { ctx.clearRect(0, 0, G.w, G.h); ctx.drawImage(img, 0, 0, G.w, G.h); } };
+    img.onload = () => {
+      if (mine !== token) return;
+      // 用意された絵は、その大きさのまま使う（縦横比も絵に合わせる）
+      const k = Math.min(1, STORY.chars.maxPx / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.round(img.naturalWidth * k);
+      canvas.height = Math.round(img.naturalHeight * k);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
     img.onerror = () => missing.add(url);
     img.src = url;
   }

@@ -8,6 +8,8 @@ const el = (tag, cls, parent) => {
   if (parent) parent.appendChild(e);
   return e;
 };
+const base = import.meta.env?.BASE_URL ?? './';
+const missingBg = new Set();
 const sleep = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
 
 // 会話の画面を作る。callbacks: { onTitle } 。返す値のメソッドは、すべて「終わったら解決する Promise」
@@ -62,6 +64,16 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
         const [a, b] = STORY.plainBg[name] ?? STORY.plainBg.default;
         plain.style.background = `linear-gradient(${a}, ${b})`;
         plainName.textContent = bgDefs[name] ? `${name}（${bgDefs[name]}）` : name;
+        plain.style.backgroundImage = '';
+        // 用意された背景の絵があれば、それを使う（なければグラデーションのまま）
+        const url = `${base}${STORY.bg.dir}${encodeURIComponent(name)}.png`;
+        if (!missingBg.has(url)) {
+          const img = new Image();
+          img.onload = () => { if (plain.dataset.name === name) { plain.style.background = `center / cover no-repeat url("${url}")`; plainName.textContent = ''; } };
+          img.onerror = () => missingBg.add(url);
+          img.src = url;
+        }
+        plain.dataset.name = name;
       }
     },
     show(pos, id, expr) {
