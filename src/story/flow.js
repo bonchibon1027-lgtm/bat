@@ -142,6 +142,7 @@ export function createStoryFlow(ctx) {
       else if (cmd.op === 'wait') await ui.wait(cmd.sec);
       else if (cmd.op === 'bgm') ctx.bgm.play(cmd.name);
       else if (cmd.op === 'se') ctx.playSe(cmd.name);
+      else if (cmd.op === 'seLoop') { if (cmd.name === '停止') ctx.bgm.stopLoop(); else ctx.bgm.loopSe(cmd.name); }
       else if (cmd.op === 'ending') await cards.endingCard(cmd.id);
       else if (cmd.op === 'choice') runner.choose(await ui.choose(cmd.options));
       else if (cmd.op === 'match') { if (movie) runner.matchDone(true); else await runMatch(cmd, runner, ui); }

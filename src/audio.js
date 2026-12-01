@@ -178,9 +178,9 @@ export function createAudio() {
     // 合成の短い音（会話の文字送り・タップなど）。type: 'sine' | 'square' …
     tone(type, freq, gainValue, sec) { if (ensure()) osc(type, freq, gainValue, sec); },
     startAmbience(name, g) { if (!ensure()) return false; channels(); return ambCh.start(name, g); },
-    stopAmbience() { if (ctx) { channels(); ambCh.stop(); } },
+    stopAmbience(fade) { if (ctx) { channels(); ambCh.stop(fade); } },
     startBgm(name, g) { if (!ensure()) return false; channels(); return bgmCh.start(name, g); },
-    stopBgm() { if (ctx) { channels(); bgmCh.stop(); } },
+    stopBgm(fade) { if (ctx) { channels(); bgmCh.stop(fade); } },
     // BGM の音量を、元の mult 倍へ sec 秒で動かす
     bgmLevel(mult, sec) { if (ctx) { channels(); bgmCh.level(mult, sec); } },
     homeRun() {

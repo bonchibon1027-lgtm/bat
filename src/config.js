@@ -117,7 +117,7 @@ export const CONFIG = {
     // 投げる腕は肩の z 回転：構え → 後ろ −2.6 → 真上を通って振り抜き +1.2（= −5.08、1 周ずらして同じ向き）
     // split：ワインドアップ中の切り替え（足上げ〜0.45、テイクバック〜0.75、リリース〜1.0）
     motion: {
-      releaseSec: 0.22,
+      releaseSec: 0.30, // リリースからフォロースルー（投げきる）までの秒
       split: [0.45, 0.75],
       keys: {
         SET: { drop: 0, headYaw: 1.25, hipLz: 0.1, hipRz: -0.1, kneeL: 0.08, kneeR: 0.08, shLx: -0.4, shLz: -0.5, elL: -1.95, shRx: -0.4, shRz: 0.5, elRx: -1.95 },
@@ -201,7 +201,7 @@ export const CONFIG = {
     // ホームランの場内アナウンスの声（球場だけ）。null で鳴らさない。'voice_homerun_ja'（日本語）/ 'voice_homerun_en'（英語）
     homeRunVoice: 'voice_homerun_ja',
     homeRunVoiceDelay: 0.35,
-    cutFadeSec: 0.15, // 演出をスキップしたとき、歓声などを止めるフェードの秒数
+    cutFadeSec: 0.15, leaveFadeSec: 0.25, // 演出をスキップしたとき歓声などを止めるフェード / 試合・画面を終えるとき環境音・BGM を止めるフェード（秒）
     // 背景ごとの観客の反応。[音の名前, 音量] を重ねて鳴らす（空 = 鳴らさない）
     //   S / A / B = 当たりの歓声、miss = 空振り・見逃しの落胆、C = 凡打の小さな落胆、end = 終了時の拍手
     //   announcer = 場内アナウンス、umpire = 審判の「ストライク」、firework = 花火の音量の倍率

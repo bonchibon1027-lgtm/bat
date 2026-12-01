@@ -1,7 +1,8 @@
 // 投手：人体モデルに帽子・グラブ・ボールを付け、キーフレームで投球フォームを動かす
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { createHumanoid, std, applyPose, blendPose, easeInOut, clamp01, smoothK } from './humanoid.js';
+import { createHumanoid, std, applyPose, clamp01, smoothK } from './humanoid.js';
+import { createCurve } from './pitchCurve.js';
 
 const P = CONFIG.pitcher;
 const M = P.motion;
@@ -72,22 +73,20 @@ export function createPitcher(scene) {
   ball.position.set(0, -0.085, 0.025);
   h.wristR.add(ball);
 
-  const [s0, s1] = M.split;
-
-  // ワインドアップ中の姿勢（p: 0〜1）
-  function windup(p) {
-    if (p < s0) return blendPose(K.SET, K.LIFT, easeInOut(p / s0));
-    if (p < s1) return blendPose(K.LIFT, K.BACK, easeInOut((p - s0) / (s1 - s0)));
-    return blendPose(K.BACK, K.REL, easeInOut((p - s1) / (1 - s1)));
-  }
+  // 構え→足上げ→テイクバック→リリース→フォロースルーを、止まらずにつなぐ 1 本の曲線（時刻は、ワインドアップ開始からの秒）
+  const wind = CONFIG.timing.windupSec;
+  const curve = createCurve(
+    [K.SET, K.LIFT, K.BACK, K.REL, K.FINISH],
+    [0, M.split[0] * wind, M.split[1] * wind, wind, wind + M.releaseSec],
+  );
 
   // phase: 'SET' | 'WINDUP' | 'PITCH' | 'HIT' | 'END' ／ progress: 0〜1 ／ dt: 前フレームからの秒
   function pose(phase, progress = 0, dt = 0) {
     const p = clamp01(progress);
     if (phase === 'WINDUP') {
-      applyPose(h, windup(p), 1, true);
+      applyPose(h, curve(p * wind), 1, true);
     } else if (phase === 'PITCH') {
-      applyPose(h, blendPose(K.REL, K.FINISH, easeInOut(p)), 1, true);
+      applyPose(h, curve(wind + p * M.releaseSec), 1, true);
     } else if (phase === 'HIT' || phase === 'END') {
       applyPose(h, K.FINISH, smoothK(dt), true);
     } else {

@@ -8,11 +8,13 @@ const S = STORY.bgm;
 export function createStoryBgm(audio, url) {
   let loading = null;
   let hitTimer = null;
+  let loopTimer = null;
   const preload = () => {
     loading = loading ?? Promise.all(Object.values(S.tracks).filter((t) => t.file).map((t) => audio.load(`story_${t.file}`, url(t.file))));
     return loading;
   };
   const stopHits = () => { clearTimeout(hitTimer); hitTimer = null; };
+  const stopLoop = () => { clearTimeout(loopTimer); loopTimer = null; };
   const scheduleHit = () => {
     const [a, b] = STORY.ambient.hitEverySec;
     hitTimer = setTimeout(() => {
@@ -35,12 +37,25 @@ export function createStoryBgm(audio, url) {
     setAmbient(bgName) {
       stopHits();
       const stage = STORY.stages[bgName];
-      if (!stage) { audio.stopAmbience(); return; }
+      if (!stage || STORY.ambient.skipStages.includes(bgName)) { audio.stopAmbience(); return; }
       const A = CONFIG.audio.ambience;
       audio.startAmbience(A.byStage[stage], A.vol[stage] * STORY.ambient.mult);
       if (STORY.ambient.hitStages.includes(bgName)) scheduleHit();
     },
-    stopAmbient() { stopHits(); audio.stopAmbience(); },
+    stopLoop,
+    stopAmbient() { stopHits(); stopLoop(); audio.stopAmbience(); },
+    // 効果音のくり返し（花火のバンバンなど）。「停止」で止める
+    loopSe(name) {
+      stopLoop();
+      const d = STORY.seLoop[name];
+      if (!d) return;
+      const tick = () => {
+        const f = d.files[Math.floor(Math.random() * d.files.length)];
+        audio.play(f, d.vol * (1 - Math.random() * d.volSpread), 1 + (Math.random() * 2 - 1) * d.rate);
+        loopTimer = setTimeout(tick, (d.every[0] + Math.random() * (d.every[1] - d.every[0])) * CONFIG.time.msPerSec);
+      };
+      tick();
+    },
     async play(name) {
       if (name === '停止') { audio.stopBgm(); return; }
       const t = S.tracks[name];

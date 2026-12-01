@@ -11,7 +11,7 @@ export const STORY = {
   condUnits: { score: '点', homeRuns: '本', maxCombo: '連続', misses: '回', pitches: '球' },
   condOps: { '>=': '以上', '<=': '以下', '>': 'より上', '<': '未満', '==': 'ちょうど' },
   // 会話中の背景の環境音（試合の舞台と同じ音を小さく）と、バッセンの打球音（カキーン）
-  ambient: { mult: 0.5, hitName: 'hit', hitVol: 0.07, hitEverySec: [1.8, 3.8], hitRate: 0.08, hitStages: ['バッセン'] },
+  ambient: { mult: 0.5, hitName: 'hit', hitVol: 0.07, hitEverySec: [1.8, 3.8], hitRate: 0.08, hitStages: ['バッセン'], skipStages: ['球場'] }, // 球場は、観客のざわめきが「歓声」に聞こえるので、会話中は流さない
   condLabels: { score: '得点', homeRuns: 'ホームラン', maxCombo: '最大コンボ', misses: 'ミス', pitches: '球数' },
   // SE の名前 → 音ファイル（public/audio）。ここにない名前は、ファイル名としてそのまま探す
   se: { 歓声: 'cheer_big', 小さな歓声: 'cheer_small', 拍手: 'applause', ため息: 'groan', クリック: 'click', 決定: 'result', 花火: 'firework1' },
@@ -34,6 +34,8 @@ export const STORY = {
     blipType: 'square', blipVol: 0.03, blipSec: 0.035, blipBase: 560, blipStep: 55, blipVariants: 6, narrationFreq: 380,
     tapType: 'sine', tapFreq: 980, tapVol: 0.09, tapSec: 0.07,
   },
+  // 同じ効果音を続けて鳴らす（台本の SEループ: 名前）。every：次までの間隔の範囲（秒）
+  seLoop: { 花火: { files: ['firework1', 'firework2', 'firework3'], vol: 0.55, volSpread: 0.25, every: [0.18, 0.7], rate: 0.12 } },
   // 会話画面
   textCps: 36,        // 1 秒あたりの表示文字数
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）

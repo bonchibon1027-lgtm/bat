@@ -2,6 +2,8 @@
 import { STORY } from '../config/story.js';
 import { condRows } from './engine.js';
 
+// ソラの気持ち（エンディングの説明）。\n で改行
+const descHtml = (d) => esc(d).replace(/\\n/g, '<br>');
 export const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // card(html): カードを出して要素を返す / screen: カードを載せる板 / getScript()・getProgress(): いまの台本・進行 / save(): 進行の保存
@@ -13,7 +15,7 @@ export function createCards({ card, screen, getScript, getProgress, save }) {
     const all = Object.values(script.endings);
     const got = all.filter((e) => seen.includes(e.id)).length;
     const rows = all.map((e, i) => (seen.includes(e.id)
-      ? `<div class="end-row got"><b>${i + 1}. ${esc(e.name)}</b></div>`
+      ? `<div class="end-row got"><b>${i + 1}. ${esc(e.name)}</b>${e.desc ? `<p class="end-desc">${descHtml(e.desc)}</p>` : ''}</div>`
       : `<div class="end-row"><b>${i + 1}. ？？？</b><small>ヒント：${esc(e.hint)}</small></div>`)).join('');
     const c = card(`
       <div class="mode-name">エンディング ${got} / ${all.length}</div>
@@ -36,6 +38,7 @@ export function createCards({ card, screen, getScript, getProgress, save }) {
       const c = card(`
         <div class="mode-name">ENDING ${isNew ? '<span class="end-new">NEW</span>' : ''}</div>
         <div class="end-title">${esc(e.name)}</div>
+        ${e.desc ? `<p class="end-desc">${descHtml(e.desc)}</p>` : ''}
         <div class="story-cond">${got} / ${total}</div>
         ${isNew && got === total ? '<div class="end-complete">★ 全エンディング COMPLETE ★</div>' : ''}
         <div class="actions"><button class="btn">つづける</button></div>`);

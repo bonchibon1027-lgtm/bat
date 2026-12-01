@@ -172,3 +172,24 @@ describe('movie mode (choices only)', () => {
     expect(g5.talk.style).toBe('強調');
   });
 });
+
+describe('ending descriptions and sound loop', () => {
+  const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
+  it('every ending has a description in Sora\'s voice', () => {
+    Object.values(s.endings).forEach((e) => expect(e.desc.length).toBeGreaterThan(20));
+  });
+  it('the fireworks ending uses the last-battle BGM and loops the fireworks', () => {
+    const ch = s.chapters[3];
+    const i = ch.cmds.findIndex((c) => c.op === 'ending' && c.id === 'end_grand');
+    const before = ch.cmds.slice(0, i);
+    const bgm = before.filter((c) => c.op === 'bgm').pop();
+    const loop = before.filter((c) => c.op === 'seLoop').pop();
+    expect(bgm.name).toBe('決戦');
+    expect(loop.name).toBe('花火');
+  });
+  it('no cheer or sigh sound plays right after a win or at the locker line', () => {
+    const text = readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8');
+    expect(text).not.toMatch(/ラベル: win\d?\n(BGM: [^\n]*\n)?SE: (歓声|小さな歓声|拍手)/);
+    expect(text).not.toContain('SE: ため息');
+  });
+});

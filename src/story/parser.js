@@ -52,7 +52,7 @@ export function parseScript(text) {
     if (head === 'エンディング') {
       const f = kv(rest);
       if (!f.id) return err(no, 'エンディングに id がありません');
-      out.endings[f.id] = { id: f.id, name: f['名前'] ?? f.id, hint: f['ヒント'] ?? '' };
+      out.endings[f.id] = { id: f.id, name: f['名前'] ?? f.id, hint: f['ヒント'] ?? '', desc: f['説明'] ?? '' };
       return undefined;
     }
     if (head === '背景定義') {
@@ -78,6 +78,7 @@ export function parseScript(text) {
     if (head === '背景') return add({ op: 'bg', name: rest, line: no });
     if (head === 'BGM') return add({ op: 'bgm', name: rest, line: no });
     if (head === 'SE') return add({ op: 'se', name: rest, line: no });
+    if (head === 'SEループ') return add({ op: 'seLoop', name: rest, line: no }); // 同じ効果音をくり返し鳴らす（「停止」で止める）
     if (head === '待つ') return add({ op: 'wait', sec: Number(rest) || 0, line: no });
     if (head === '地の文') return add({ op: 'say', who: null, text: rest.replace(/\\n/g, '\n'), line: no });
     if (head === 'ラベル') { ch.labels[rest] = ch.cmds.length; return undefined; }
