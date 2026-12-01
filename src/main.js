@@ -97,6 +97,7 @@ function onContact(c, held = null) {
 // 激重ボーリングの連打が決着：成功なら打球が飛ぶ、失敗なら落ちる
 function onMash(r) {
   sound.onMash(r);
+  director.releaseBat(r.at); // 連打が終わった：バットを振り切る
   if (r.outcome === 'dud') { director.drop(); return; }
   onContact({ at: r.at, r, delay: 0, combo: game ? game.view().combo : 0 }, director.held());
 }

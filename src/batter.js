@@ -101,6 +101,7 @@ export function createBatter(scene) {
   let swingVals = SWING_V; // いまのスイングの姿勢（狙いがあればミートの姿勢だけ作り直したもの）
   let debugS = null; // 確認用：スイングの進み具合（0〜1）を固定する
   let stop = null;   // ヒットストップ { at, sec }
+  let bank = 0;      // 前のヒットストップで止まっていた秒数（重ねて止めても、スイングが飛ばないように）
 
   const qEuler = new THREE.Quaternion();
   const qYaw = new THREE.Quaternion();
@@ -178,7 +179,7 @@ export function createBatter(scene) {
     if (swingStart != null || debugS != null) {
       // ヒットストップ中は、ミートの姿勢で止める
       const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
-      const t = debugS != null ? debugS * SWING_END : now - swingStart - stopped;
+      const t = debugS != null ? debugS * SWING_END : now - swingStart - bank - stopped;
       const vals = swingVals.slice();
       vals[0] = swingFrom ?? LOAD;
       cur = hermite(SWING_T, vals, t);
@@ -207,11 +208,18 @@ export function createBatter(scene) {
       swingFrom = cur.slice();
       swingStart = now;
       stop = null;
+      bank = 0;
       return CONTACT_SEC;
     },
-    reset() { swingStart = null; swingFrom = null; load = 0; stop = null; },
+    reset() { swingStart = null; swingFrom = null; load = 0; stop = null; bank = 0; },
     // ミートの瞬間（at）から sec 秒、スイングを止める（ホームランの手応え）
-    hitStop(at, sec) { stop = { at, sec }; },
+    hitStop(at, sec) {
+      if (stop) bank += Math.min(stop.sec, Math.max(0, at - stop.at));
+      stop = { at, sec };
+    },
+    // 連打の間、ミートの瞬間（at）で止めておき、release で続きを振り切る
+    hold(at) { this.hitStop(at, Infinity); },
+    release(now) { if (stop && stop.sec === Infinity) stop.sec = Math.max(0, now - stop.at); },
     setDebugProgress(s, aim = null) {
       swingVals = aim ? SWING_V.map((v, i) => (i === BT.contactIndex ? aimedContact(aim, v) : v)) : SWING_V;
       debugS = s;

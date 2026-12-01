@@ -32,6 +32,6 @@ export const VARIETY = {
   },
   boomBanner: 'BOOM!',
   boom: { sparks: 90, shakeAmp: 0.25, shakeSec: 0.7, color: '#FF7043', rate: 0.45, vol: 0.9 },
-  heavy: { shakeAmp: 0.08, shakeSec: 0.4, hitStop: 0.18, dropV: 0.4 },
+  heavy: { shakeAmp: 0.08, shakeSec: 0.4, dropV: 0.4 },
   causes: { bomb: '爆弾を打ってしまった！' },
 };

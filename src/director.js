@@ -80,8 +80,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     heldAt = at;
     sparks.burst(at, '#B0BEC5', 14);
     sc.shake(VH.shakeAmp, VH.shakeSec);
-    batter.hitStop(when, VH.hitStop);
-    stopUntil = when + VH.hitStop;
+    batter.hold(when); // 連打が終わるまでバットは当たったところで止まる
   }
 
   // バットが球に届いた瞬間。c = { r, delay }、pitch = 今の球、held = 連打のあと飛ばすときの位置
@@ -151,5 +150,5 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     bursts = [];
   }
 
-  return { reset, contact, held: () => heldAt, drop() { if (heldAt) ball.drop(heldAt); },  update, homeRun, skip, stopLeft: (t) => stopUntil - t };
+  return { reset, contact, releaseBat: (t) => batter.release(t), held: () => heldAt, drop() { if (heldAt) ball.drop(heldAt); },  update, homeRun, skip, stopLeft: (t) => stopUntil - t };
 }
