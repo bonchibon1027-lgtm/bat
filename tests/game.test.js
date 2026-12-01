@@ -37,7 +37,7 @@ describe('game: 1球目をちょうど T で離すと S', () => {
     game.update(SET_WINDUP + 0.001);     // 球を放つ
     const p = pitches[0];
     expect(p.index).toBe(1);
-    expect(p.T).toBe(1.0);
+    expect(p.T).toBeCloseTo(1.2, 9);
     game.move(p.target.x, p.target.y, SET_WINDUP + p.T);
     game.release(SET_WINDUP + p.T);
     expect(results).toHaveLength(1);
@@ -89,7 +89,7 @@ describe('game: かんたんでは |dt| = 0.050 でも S', () => {
     game.grab(1.5, 1.5, 0.1);
     game.update(SET_WINDUP + 0.001);
     const p = pitches[0];
-    expect(p.T).toBe(1.10);
+    expect(p.T).toBeCloseTo(1.32, 9);
     const t = SET_WINDUP + p.T + 0.05;
     game.move(p.target.x, p.target.y, t);
     game.release(t);
@@ -128,7 +128,7 @@ describe('game: 状態の名前', () => {
     expect(game.view().state).toBe(STATES.WINDUP);
     game.update(SET_WINDUP + 0.01);
     expect(game.view().state).toBe(STATES.PITCH);
-    game.update(SET_WINDUP + 1.0 + DEADLINE + 0.01);
+    game.update(SET_WINDUP + 1.2 + DEADLINE + 0.01);
     expect(game.view().state).toBe(STATES.HIT);
   });
 });

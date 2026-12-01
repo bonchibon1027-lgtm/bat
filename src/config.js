@@ -22,7 +22,7 @@ export const CONFIG = {
   },
   combo: { step: 0.1, max: 10 },
   endRanks: [{ min: 1000, rank: 'S' }, { min: 700, rank: 'A' }, { min: 400, rank: 'B' }, { min: 150, rank: 'C' }, { min: 0, rank: 'D' }],
-  speedDisplay: { base: 100, refFlight: 1.0, perSec: 100 },
+  speedDisplay: { base: 100, refFlight: 1.2, perSec: 83.3333 },
   field: {
     releasePoint: [0, 1.75, -17.4], zoneWidth: 0.60, zoneBottom: 0.45, zoneHeight: 0.60,
     ballRadius: 0.08, fenceRadius: 100, gravity: 9.8, bounceY: 0.35, bounceXZ: 0.8,
@@ -45,11 +45,11 @@ export const CONFIG = {
   variety: VARIETY,
   storageKeyPrefix: 'sukattobat.highscore.',
   modes: {
-    easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.10, 1.05, 1.00, 0.90, 0.80], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
-    normal:  { label: 'ふつう',     pitches: 10, flightTimeByLevel: [1.00, 0.90, 0.80, 0.70, 0.60], judgeScale: 1.0, breakingFrom: 5, breakingRate: 0.5 },
-    hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [0.85, 0.75, 0.65, 0.55, 0.50], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
-    variety: { label: 'バラエティ', wide: true, pitches: 12, flightTimeByLevel: [1.0, 0.95, 0.9, 0.85, 0.8], judgeScale: 1.0, breakingFrom: null, breakingRate: 0, variety: true },
-    endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.00, flightStep: 0.02, flightMin: 0.50, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
+    easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.32, 1.26, 1.20, 1.08, 0.96], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
+    normal:  { label: 'ふつう',     pitches: 10, flightTimeByLevel: [1.20, 1.08, 0.96, 0.84, 0.72], judgeScale: 1.0, breakingFrom: 5, breakingRate: 0.5 },
+    hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [1.02, 0.90, 0.78, 0.66, 0.60], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
+    variety: { label: 'バラエティ', wide: true, pitches: 12, flightTimeByLevel: [1.20, 1.14, 1.08, 1.02, 0.96], judgeScale: 1.0, breakingFrom: null, breakingRate: 0, variety: true },
+    endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.20, flightStep: 0.024, flightMin: 0.60, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
   },
   // 共通のライトと投手・マウンド・プレート
   scene: {

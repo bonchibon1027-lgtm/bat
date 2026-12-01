@@ -419,7 +419,7 @@ docs/spec.md と CLAUDE.md を読んでから、実装ロードマップの「�
 - FOUL の φ の符号は Δt に従う（Δt < 0 はレフト側、Δt ≥ 0 はライト側）
 - ロゴは透過PNG。`public/logo.png` に置き、`public/icon.png` は logo.png の左側の円（ボール＋星＋輪）を正方形に切り出して作る。CLAUDE.md の外部画像禁止の例外はこの2点だけ
 - 日本語フォントは外部から読み込まず、システムフォントを指定する：`system-ui, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif`
-- エンドレスの表示球速は 10球モードと同じ式で T から計算する（T = 0.50 で 150 km/h）
+- エンドレスの表示球速は 10球モードと同じ式で T から計算する（T = 0.60 で 150 km/h）
 - エンドレスのハイスコアはスコアで比較する。打った球数は結果画面に表示するだけで保存しない
 - ステート名は TITLE / SET / WINDUP / PITCH / HIT / END の6つ
 - 開発は /home/user/sukatto-bat にローカルで進める（GitHub への push は未定）

@@ -22,20 +22,20 @@ describe('rng', () => {
 describe('flight time by level (normal)', () => {
   const normal = CONFIG.modes.normal;
   it.each([
-    [1, 1.00], [2, 1.00], [3, 0.90], [4, 0.90], [5, 0.80],
-    [6, 0.80], [7, 0.70], [8, 0.70], [9, 0.60], [10, 0.60],
+    [1, 1.20], [2, 1.20], [3, 1.08], [4, 1.08], [5, 0.96],
+    [6, 0.96], [7, 0.84], [8, 0.84], [9, 0.72], [10, 0.72],
   ])('ball %i -> T %s', (index, T) => {
-    expect(flightTime(index, normal)).toBe(T);
+    expect(flightTime(index, normal)).toBeCloseTo(T, 9);
   });
 });
 
 describe('endless flight time', () => {
   const endless = CONFIG.modes.endless;
-  it('starts at 1.00, drops 0.02 per pitch, stops at 0.50', () => {
-    expect(flightTime(1, endless)).toBe(1.0);
-    expect(flightTime(2, endless)).toBeCloseTo(0.98, 9);
-    expect(flightTime(26, endless)).toBeCloseTo(0.5, 9);
-    expect(flightTime(60, endless)).toBe(0.5);
+  it('starts at 1.20, drops 0.024 per pitch, stops at 0.60', () => {
+    expect(flightTime(1, endless)).toBeCloseTo(1.2, 9);
+    expect(flightTime(2, endless)).toBeCloseTo(1.176, 9);
+    expect(flightTime(26, endless)).toBeCloseTo(0.6, 9);
+    expect(flightTime(60, endless)).toBeCloseTo(0.6, 9);
   });
 });
 
@@ -58,7 +58,7 @@ describe('createPitch', () => {
       expect(Math.abs(p.target.y - (p.cell.row + 0.5))).toBeLessThanOrEqual(j + 1e-9);
     }
   });
-  it('display speed: T=1.00 -> 100 km/h, T=0.50 -> 150 km/h', () => {
+  it('display speed: T=1.20 -> 100 km/h, T=0.60 -> 150 km/h', () => {
     expect(createPitch(1, null, createRng(1), 'normal').speedKmh).toBe(100);
     expect(createPitch(60, null, createRng(1), 'endless').speedKmh).toBe(150);
   });
