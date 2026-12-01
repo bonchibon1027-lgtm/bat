@@ -275,3 +275,5 @@ html, body {
 .story-cg { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s; background: #111; }
 .story-cg.on { opacity: 1; }
 .story-cg-name { position: absolute; top: 40%; width: 100%; text-align: center; opacity: 0.6; }
+.talk-face .sprite-art.real { width: 128px; left: -32px; transform: none; }
+.sprite-art.real { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); }

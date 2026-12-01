@@ -128,8 +128,8 @@ describe('shipped scenario', () => {
 
 describe('CG command', () => {
   it('parses CG and 消す', () => {
-    const c = parseScript('## 章 1：t\nCG: 花火の四人\nCG: 消す').chapters[0].cmds;
-    expect(c).toEqual([{ op: 'cg', name: '花火の四人', line: 2 }, { op: 'cg', name: null, line: 3 }]);
+    const c = parseScript('## 章 1：t\nCG: 花火\nCG: 消す').chapters[0].cmds;
+    expect(c).toEqual([{ op: 'cg', name: '花火', line: 2 }, { op: 'cg', name: null, line: 3 }]);
   });
   it('every CG used in the shipped scenario has an image file', () => {
     const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
