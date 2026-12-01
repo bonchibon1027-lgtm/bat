@@ -11,7 +11,7 @@ export const STORY = {
   seVol: 0.6,
   positions: { 左: 'left', 中: 'center', 右: 'right' },
   // 表情ごとの描き分け用の既定リスト（台本の「表情:」で上書き）
-  expressions: ['通常', '笑顔', '驚き', '怒り', '悲しみ', '照れ'],
+  expressions: ['通常', '笑顔', '驚き', '怒り', '悲しみ', '照れ', '無表情'],
   defaultColors: { jersey: '#546E7A', helmet: '#37474F', skin: '#F2C9A0' },
   hair: ['#2B1B12', '#5D4037', '#1B1B1B', '#6D4C41', '#8E24AA', '#C62828'],
   // 会話画面

@@ -25,6 +25,7 @@ function paint(ctx, ch, expr) {
   else if (expr === '驚き') { px(cx - 6, eyeY - 1, 3, 4, eye); px(cx + 3, eyeY - 1, 3, 4, eye); px(cx - 1, 24, 3, 3, '#7F1D1D'); }
   else if (expr === '怒り') { px(cx - 6, eyeY - 2, 4, 1, eye); px(cx + 2, eyeY - 2, 4, 1, eye); px(cx - 6, eyeY, 3, 2, eye); px(cx + 3, eyeY, 3, 2, eye); px(cx - 3, 25, 6, 1, '#7F1D1D'); }
   else if (expr === '悲しみ') { px(cx - 6, eyeY, 3, 2, eye); px(cx + 3, eyeY, 3, 2, eye); px(cx - 3, 25, 6, 1, '#7F1D1D'); px(cx + 4, 21, 1, 3, '#7FB8FF'); }
+  else if (expr === '無表情') { px(cx - 6, eyeY, 3, 3, '#4A4A4A'); px(cx + 3, eyeY, 3, 3, '#4A4A4A'); px(cx - 2, 25, 4, 1, '#7F1D1D'); px(cx - 6, eyeY + 3, 3, 1, '#9AA5B1'); px(cx + 3, eyeY + 3, 3, 1, '#9AA5B1'); }
   else if (expr === '照れ') { px(cx - 6, eyeY, 3, 2, eye); px(cx + 3, eyeY, 3, 2, eye); px(cx - 7, 21, 4, 2, '#FF8A80'); px(cx + 3, 21, 4, 2, '#FF8A80'); px(cx - 2, 25, 4, 1, '#7F1D1D'); }
   else { px(cx - 6, eyeY, 3, 3, eye); px(cx + 3, eyeY, 3, 3, eye); px(cx - 2, 25, 4, 1, '#7F1D1D'); }
 }
