@@ -37,6 +37,7 @@ export const STORY = {
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
   skipEverySec: 0.07, // スキップ中の 1 行ごとの間
   fadeSec: 0.6,
+  mobileMaxSprites: 2, // スマホの縦画面で同時に出す立ち絵の数（話した人が現れる）
   slotOverlapPx: 4, // 立ち絵の足もとを、会話枠の中へ少し重ねる（隙間をなくす）
   // 試合中の会話（オーバーレイ）
   overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },

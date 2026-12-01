@@ -43,6 +43,23 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
   const onResize = () => sync();
   window.addEventListener('resize', onResize);
   sync();
+  // 立ち絵の出し方：スマホの縦画面では同時に 2 人まで。最近しゃべった（または登場した）人を優先して出し、
+  // 話すたびに、その人が現れる。横長の画面では、登場した全員を出す
+  const order = []; // 位置（left / center / right）を、最近動いた順に並べる
+  const limit = () => (window.innerWidth < window.innerHeight ? STORY.mobileMaxSprites : 3);
+  const touch = (pos) => { const i = order.indexOf(pos); if (i >= 0) order.splice(i, 1); order.unshift(pos); };
+  function layout() {
+    const n = limit();
+    const vis = order.filter((p) => slots[p].id).slice(0, n);
+    Object.entries(slots).forEach(([pos, sl]) => {
+      sl.el.classList.toggle('in', vis.includes(pos));
+      sl.el.classList.remove('lay-left', 'lay-right');
+    });
+    // 2 人だけのときは、登場位置の左右の順を保ったまま、左端と右端に寄せる
+    const sorted = ['left', 'center', 'right'].filter((p) => vis.includes(p));
+    if (n === 2 && sorted.length === 2) { slots[sorted[0]].el.classList.add('lay-left'); slots[sorted[1]].el.classList.add('lay-right'); }
+  }
+  window.addEventListener('resize', layout);
   const log = [];
   let auto = false;
   let skip = false;
@@ -66,7 +83,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
 
   return {
     get alive() { return alive; },
-    destroy() { alive = false; window.removeEventListener('resize', onResize); root.innerHTML = ''; },
+    destroy() { alive = false; window.removeEventListener('resize', onResize); window.removeEventListener('resize', layout); root.innerHTML = ''; },
     // 背景：3D の背景（stage）を見せるときは、平らな背景を消す
     setBg(name, isStage) {
       plain.dataset.name = name;
@@ -117,14 +134,17 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
       s.id = id;
       s.sprite = createSprite(characters[id] ?? { id, sprite: id }, expr);
       s.el.appendChild(s.sprite.el);
-      s.el.classList.add('in');
+      touch(pos);
+      layout();
     },
     setExpr(pos, expr) { slots[pos].sprite?.set(expr); },
-    hide(pos) { slots[pos].el.classList.remove('in'); slots[pos].el.innerHTML = ''; slots[pos].id = null; },
+    hide(pos) { slots[pos].el.innerHTML = ''; slots[pos].id = null; layout(); },
     async fade(out) { fade.classList.toggle('on', out); await sleep(STORY.fadeSec); },
     wait: (sec) => sleep(skip ? 0 : sec),
     // 1 行をしゃべらせる。文字を 1 つずつ出し、タップで全部出す→もう一度タップで次へ
     async say(who, text, expr) {
+      const here = Object.entries(slots).find(([, sl]) => who && sl.id === who);
+      if (here) { touch(here[0]); layout(); } // しゃべる人が（隠れていれば）現れる
       Object.entries(slots).forEach(([, s]) => s.el.classList.toggle('dim', Boolean(who) && s.id !== who && Boolean(s.id)));
       if (who && expr) Object.values(slots).filter((s) => s.id === who).forEach((s) => s.sprite.set(expr));
       const name = displayName(who);
