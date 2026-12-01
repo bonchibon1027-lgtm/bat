@@ -42,7 +42,8 @@ const pitcherColors = createRecolor(pitcher.group, pitcher.head, CONFIG.pitcher.
 const director = createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad: () => quad });
 
 let game = null;
-let storyDone = null; // ストーリーの試合が終わったとき呼ぶ（結果を返す）
+let frameHook = null; // ストーリー：試合中の会話が毎フレーム呼ぶ
+let storyDone = null; // ストーリー：試合が終わったとき呼ぶ
 let inTitle = true;
 let curPitch = null;
 // 背景はゲームごとにランダム（前回と同じものは避ける）
@@ -53,8 +54,7 @@ const pickStage = (prev) => {
 let stage = CONFIG.stages.order.includes(params.get('stage')) ? params.get('stage') : pickStage(null); // ?stage=名前 は確認用
 let quad = null;    // 窓の 4 隅が、ホームプレートの面のどこに見えているか（球の着地点の対応づけ）
 let contact = null; // ミート待ち { at, r }：バットが球に届いた時刻に打球を飛ばす
-let fps = 0;
-let frames = 0;
+let fps = 0; let frames = 0;
 let fpsSince = now();
 
 // 窓がいま画面のどこにあるかから、球の着地点の対応づけを作り直す（開始時・画面サイズが変わったとき）
@@ -156,6 +156,8 @@ function startGame(modeKey, opts = {}) {
   g.on('tap', (n) => sound.tap(n));
   g.on('end', onEnd);
   game = g;
+  frameHook = opts.onFrame ?? null;
+  opts.onGame?.(g); // 試合中の会話の取り付け（ストーリー）
   hud.showScreen('play');
   calibrate();
   g.start(now());
@@ -187,6 +189,7 @@ function frame() {
   const g = game;
   if (g) {
     g.update(t);
+    if (frameHook) frameHook(t);
     const v = g.view();
     pitcher.pose(v.state, poseProgress(v), dt);
     if (v.state === 'SET') { ball.hide(); batter.reset(); }

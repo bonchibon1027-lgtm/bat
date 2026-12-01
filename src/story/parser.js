@@ -26,6 +26,7 @@ export function parseScript(text) {
   const out = { characters: {}, expressions: [...STORY.expressions], bgDefs: {}, endings: {}, chapters: [], errors: [] };
   let ch = null;
   let choice = null;     // 選択肢を集めている最中
+  let talk = null;       // 試合中会話のブロックを集めている最中 { id, key, items }
   const err = (line, msg) => out.errors.push({ line, msg });
 
   const findChar = (name) => {
@@ -64,6 +65,7 @@ export function parseScript(text) {
       else err(no, '章（## 章 1：…）の前に会話は書けません');
       return undefined;
     }
+    if (head === '試合中会話') { talk = { id: rest, key: null, lastItem: null, data: { start: [], after: {}, last: [], homerun: [] }, line: no }; ch.talks[rest] = talk.data; return undefined; }
     if (head === 'エンディング到達') return add({ op: 'ending', id: rest, line: no });
     if (head === '章おわり') return add({ op: 'end', line: no });
     if (head === '暗転' || head === '明転') return add({ op: head === '暗転' ? 'fadeOut' : 'fadeIn', line: no });
@@ -124,13 +126,51 @@ export function parseScript(text) {
     return add({ op: 'say', who: cid, expr: who ? who[2] : null, text: rest.replace(/\\n/g, '\n'), line: no });
   }
 
+  // 試合中会話ブロックの 1 行（タイミング／条件／セリフ／SE／地の文）
+  function talkLine(line, no) {
+    if (line === '試合中会話おわり') { talk = null; return; }
+    const m = line.match(/^([^：:]+?)\s*[：:]\s*(.*)$/);
+    if (!m) return err(no, `試合中会話の中の書き方が違います：${line}`);
+    const head = m[1].trim();
+    const rest = m[2].trim();
+    if (head === 'タイミング') {
+      const n = rest.match(/^(\d+)球終了後$/);
+      if (rest === '開始時') talk.key = 'start';
+      else if (rest === '最終球前') talk.key = 'last';
+      else if (rest === 'ホームラン時') talk.key = 'homerun';
+      else if (n) { talk.key = `after:${n[1]}`; talk.data.after[n[1]] = talk.data.after[n[1]] ?? []; }
+      else return err(no, `タイミングが読めません：${rest}`);
+      return;
+    }
+    if (!talk.key) return err(no, 'タイミング: を先に書いてください');
+    const list = talk.key.startsWith('after:') ? talk.data.after[talk.key.slice(6)] : talk.data[talk.key];
+    if (head === '条件') {
+      const c = rest.match(/^(.+?)(>=|<=|==|>|<)\s*(.+)$/);
+      if (!c || !talk.lastItem) return err(no, `条件の書き方が違います：${rest}`);
+      talk.lastItem.cond = { name: c[1].trim(), cmp: c[2], value: num(c[3].trim()) };
+      return;
+    }
+    let item;
+    if (head === 'SE') item = { op: 'se', name: rest, line: no };
+    else if (head === '地の文') item = { op: 'say', who: null, text: rest.replace(/\\n/g, '\n'), line: no };
+    else {
+      const w = head.match(/^(.+?)\s*[(（](.+?)[)）]$/);
+      const cid = findChar(w ? w[1] : head);
+      if (!cid) return err(no, `わからないキャラです：${head}`);
+      item = { op: 'say', who: cid, expr: w ? w[2] : null, text: rest.replace(/\\n/g, '\n'), line: no };
+    }
+    list.push(item);
+    talk.lastItem = item;
+  }
+
   text.split(/\r?\n/).forEach((raw, i) => {
     const no = i + 1;
     const line = raw.trim();
     if (!line || line.startsWith('#') && !line.startsWith('##')) return;
     const h = line.match(/^##\s*章\s*(\d+)\s*[：:]\s*(.*)$/);
-    if (h) { ch = { no: Number(h[1]), title: h[2], cmds: [], labels: {} }; out.chapters.push(ch); choice = null; return; }
+    if (h) { ch = { no: Number(h[1]), title: h[2], cmds: [], labels: {}, talks: {} }; out.chapters.push(ch); choice = null; return; }
     if (line.startsWith('##')) return; // ## キャラクター などの見出し
+    if (talk) { talkLine(line, no); return; }
     if (choice && /^[-・]/.test(line)) {
       const o = line.replace(/^[-・]\s*/, '').match(/^(.+?)\s*(?:→|->)\s*ラベル\s*[=＝]\s*(\S+)$/);
       if (!o) return err(no, `選択肢の書き方が違います：${line}`);
@@ -141,6 +181,14 @@ export function parseScript(text) {
     command(line, no);
   });
 
+  // 試合中会話を、同じ id の試合に結びつける
+  out.chapters.forEach((c) => {
+    Object.keys(c.talks).forEach((id) => {
+      const mc = c.cmds.find((x) => x.op === 'match' && x.id === id);
+      if (mc) mc.talk = c.talks[id];
+      else err(0, `試合中会話の試合が見つかりません：${id}（章 ${c.no}）`);
+    });
+  });
   // ラベルの存在を、章ごとに確かめる
   out.chapters.forEach((c) => {
     c.cmds.forEach((cmd) => {

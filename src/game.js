@@ -22,13 +22,13 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
   // pitches：球数の指定（ストーリーの試合）。10 球モードだけに効く
   const base = CONFIG.modes[mode];
   const m = pitches && base.pitches != null ? { ...base, pitches } : base;
-  const listeners = { pitch: [], result: [], mash: [], tap: [], end: [] };
+  const listeners = { set: [], pitch: [], result: [], mash: [], tap: [], end: [] };
   const g = {
     state: STATES.TITLE, phaseStart: 0, now: 0,
     index: 0, prevCell: null, pitch: null, releaseAt: 0,
     star: { ...HOME }, held: false,
     score: 0, combo: 0, maxCombo: 0, homeRuns: 0, misses: 0,
-    lastResult: null, mash: null, over: false, cause: null,
+    lastResult: null, mash: null, over: false, cause: null, paused: null,
   };
 
   const emit = (name, payload) => listeners[name].forEach((fn) => fn(payload));
@@ -41,6 +41,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
     g.star = { ...HOME };
     g.held = false;
     enter(STATES.SET, at);
+    emit('set', { index: g.index, total: m.pitches, at }); // 会話などを挟むなら、ここで pause する
   }
 
   function isOver() {
@@ -93,8 +94,10 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
 
   // 時刻 now までに起きるはずの遷移をすべて進める
   function advance(now) {
+    if (g.paused != null) return; // 会話中は時間を止める
     g.now = now;
     for (;;) {
+      if (g.paused != null) return;
       const el = now - g.phaseStart;
       if (g.state === STATES.SET) {
         if (el < T.setSec) return;
@@ -150,10 +153,22 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
       advance(now);
     },
 
+    // 試合中の会話などで時間を止める（at：止める時刻）／ 再開（止めていた長さだけ、すべての予定を後ろへずらす）
+    pause(at) { if (g.paused == null) g.paused = at; },
+    resume(now) {
+      if (g.paused == null) return;
+      const d = Math.max(0, now - g.paused);
+      g.paused = null;
+      g.phaseStart += d;
+      g.releaseAt += d;
+      if (g.mash) g.mash.until += d;
+      g.now = now;
+    },
+
     // 打球のあとの待ちを飛ばして次へ進む（判定から skipMinSec 経っていれば）。進んだら true
     skip(now) {
       advance(now);
-      if (g.state !== STATES.HIT || g.mash || now - g.phaseStart < T.skipMinSec) return false;
+      if (g.state !== STATES.HIT || g.mash || g.paused != null || now - g.phaseStart < T.skipMinSec) return false;
       finishHit(now);
       return true;
     },

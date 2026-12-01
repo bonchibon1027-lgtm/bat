@@ -10,6 +10,9 @@ export function checkCond(cond, summary) {
   return cond.every((c) => CMP[c.op](summary[c.key] ?? 0, c.value));
 }
 
+// フラグの条件（{ name, cmp, value }）を満たすか
+export const flagOk = (flags, c) => CMP[c.cmp](Number(flags[c.name]) || 0, c.value);
+
 export const condText = (cond) => cond.map((c) => `${STORY.condLabels[c.key]} ${c.op} ${c.value}`).join(' かつ ');
 
 // chapter: parseScript の章 / flags: 記録済みのフラグ（書き換える）

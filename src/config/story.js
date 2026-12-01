@@ -19,6 +19,8 @@ export const STORY = {
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
   skipEverySec: 0.07, // スキップ中の 1 行ごとの間
   fadeSec: 0.6,
+  // 試合中の会話（オーバーレイ）
+  overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },
   spriteGrid: { w: 32, h: 44 }, // ドット絵の升目（縦横）
   chars: { dir: 'story/chars/', maxPx: 512 }, // 絵は長いほうを maxPx まで縮めて使う
   bg: { dir: 'story/bg/' },        // public/story/bg/<背景名>.png があれば、グラデーションの代わりに使う // public/story/chars/<立ち絵>_<表情>.png があれば、ドット絵の代わりに使う

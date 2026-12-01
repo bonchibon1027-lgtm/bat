@@ -1,7 +1,9 @@
 // ストーリーモード全体の流れ：章の選択 → 会話 → 試合 → 結果 → 次の会話。台本の貼り付けもここ
 import { STORY } from '../config/story.js';
 import { parseScript } from './parser.js';
-import { createRunner, checkCond, condText } from './engine.js';
+import { createRunner, checkCond, condText, flagOk } from './engine.js';
+import { createTalkOverlay } from './talkOverlay.js';
+import { attachMatchTalk } from './matchTalk.js';
 import { createStoryUi } from './ui.js';
 import defaultScript from './scenario.txt?raw';
 
@@ -137,16 +139,33 @@ export function createStoryFlow(ctx) {
     });
   }
 
+  // 試合中の会話を、いまのフラグで絞り込む（条件を満たさない行は外す）
+  function buildTalk(cmd) {
+    if (!cmd.talk) return null;
+    const pick = (list) => (list ?? []).filter((it) => !it.cond || flagOk(progress.flags, it.cond));
+    return {
+      start: pick(cmd.talk.start), last: pick(cmd.talk.last), homerun: pick(cmd.talk.homerun),
+      after: Object.fromEntries(Object.entries(cmd.talk.after).map(([n, list]) => [n, pick(list)])),
+    };
+  }
+
   async function runMatch(cmd, runner, ui) {
+    let attempt = 0;
     for (;;) {
       ui.setVisible(false);
       screen.hidden = true;
       root.hidden = true;
       const hero = Object.values(script.characters).find((c) => c.hero)?.id;
+      const talk = buildTalk(cmd);
+      let hook = null;
       const summary = await ctx.startMatch({
         mode: cmd.mode, stage: cmd.stage, pitches: cmd.pitches,
         batterColors: colorsOf(cmd.batter ?? hero), pitcherColors: colorsOf(cmd.opponent),
+        onGame: talk && ((g) => { hook = attachMatchTalk(g, talk, { overlay: createTalkOverlay(script.characters, ctx.playSe), isRetry: attempt > 0 }); }),
+        onFrame: talk && ((t) => hook?.update(t)),
       });
+      hook?.destroy();
+      attempt += 1;
       root.hidden = false;
       ctx.setActors(false);
       const win = checkCond(cmd.cond, summary);

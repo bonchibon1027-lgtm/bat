@@ -257,3 +257,17 @@ html, body {
 .end-title { font-size: 26px; font-weight: 900; color: #FFD54A; margin: 10px 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 .end-new { background: #E8643A; border-radius: 8px; padding: 1px 8px; font-size: 12px; }
 .end-complete { color: #FFD54A; font-weight: 900; margin: 6px 0; }
+
+/* ---- 試合中の会話（オーバーレイ） ---- */
+.talk-layer { position: fixed; inset: 0; z-index: 30; pointer-events: auto; }
+.talk-layer[hidden] { display: none; }
+.talk-box {
+  position: absolute; left: 3%; right: 3%; bottom: 3%; display: flex; gap: 10px; align-items: center;
+  padding: 10px 12px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 16px;
+  background: rgba(16, 38, 82, 0.78); font-weight: 700; max-width: 640px; margin: 0 auto;
+}
+.talk-face { flex: none; width: 64px; height: 64px; overflow: hidden; border-radius: 10px; background: rgba(255, 255, 255, 0.15); position: relative; }
+.talk-face[hidden] { display: none; }
+.talk-face .sprite-art { position: absolute; left: -18px; top: 0; width: 100px; height: auto; transform: translateY(-17.5%); filter: none; }
+.talk-name { color: #FFB74D; font-size: 13px; font-weight: 800; }
+.talk-text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
