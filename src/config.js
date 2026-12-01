@@ -1,5 +1,6 @@
 // すべての定数はこのファイル（と src/config/ の分割ファイル）に置く（CLAUDE.md の規則）
 import { VARIETY } from './config/variety.js';
+import { PITCH_MOTION } from './config/pitchMotion.js';
 
 export const CONFIG = {
   defaultMode: 'normal',
@@ -95,9 +96,9 @@ export const CONFIG = {
       [0.06, { hands: [-0.14, 1.18, 0.2], yaw: -1.7, pitch: 0.4, pelvis: 0.35, chest: -0.2, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1], elbowL: [0.4, -1, 0.2], elbowR: [-0.5, -1, -0.1] }],
       [0.12, { hands: [0.02, 1.05, 0.36], yaw: 0.15, pitch: -0.03, pelvis: 0.8, chest: 0.0, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3], elbowL: [0.5, -1, 0], elbowR: [-0.2, -1, 0.3] }],
       [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.18, 0.12, -0.45, 0.9, 0.5], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
-      // フィニッシュ：両手は前の肩のそば（体の外）、バットは背中側へ巻き付ける。そのあと 1.2 秒までに腕をほどいてバットを下ろす
+      // フィニッシュ：両手は前の肩のそば（体の外）、バットは背中側へ巻き付ける。そのあと 1.2 秒までに、バットを肩にのせた楽な姿勢へ戻す
       [0.5, { hands: [0.24, 1.5, -0.1], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0.4, -0.3, 1] }],
-      [1.2, { hands: [0.3, 1.06, 0.2], yaw: 1.9, pitch: -1.2, pelvis: 0.9, chest: 0.3, shift: 0.06, spineZ: 0, legs: [-0.15, 0.15, -0.3, 0.45, 0.2], elbowL: [0.7, -1, 0.1], elbowR: [0.3, -1, 0.2] }],
+      [1.2, { hands: [-0.12, 1.3, 0.08], yaw: -2.6, pitch: 0.85, pelvis: 0.25, chest: -0.1, shift: 0.04, spineZ: 0.03, legs: [-0.2, 0.35, -0.3, 0.55, 0.1], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.15, -0.3] }],
     ],
     contactIndex: 2,
     // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直す設定（打者のローカル座標）
@@ -112,20 +113,7 @@ export const CONFIG = {
       jersey: '#1E3A8A', pants: '#E5E7EB', socks: '#1E3A8A', shoes: '#111111', belt: '#111111',
       cap: '#1E3A8A', skin: '#E3B48C', glove: '#8B5A2B', number: '#FFFFFF', trim: '#FFFFFF',
     },
-    // 投球フォームのキーフレーム（投手のローカル座標：前 = +z、本塁 = +x）
-    // 投げる腕は肩の z 回転：構え → 後ろ −2.6 → 真上を通って振り抜き +1.2（= −5.08、1 周ずらして同じ向き）
-    // split：ワインドアップ中の切り替え（足上げ〜0.45、テイクバック〜0.75、リリース〜1.0）
-    motion: {
-      releaseSec: 0.30, // リリースからフォロースルー（投げきる）までの秒
-      split: [0.45, 0.75],
-      keys: {
-        SET: { drop: 0, headYaw: 1.25, hipLz: 0.1, hipRz: -0.1, kneeL: 0.08, kneeR: 0.08, shLx: -0.4, shLz: -0.5, elL: -1.95, shRx: -0.4, shRz: 0.5, elRx: -1.95 },
-        LIFT: { drop: 0, headYaw: 1.25, hipLx: -1.45, kneeL: 1.75, ankleL: 0.5, hipRz: -0.1, kneeR: 0.18, spineZ: 0.15, shLx: -0.4, shLz: -0.5, elL: -1.95, shRx: -0.4, shRz: 0.5, elRx: -1.95 },
-        BACK: { drop: 0.04, headYaw: 1.25, pelvisYaw: 0.1, hipLx: -0.75, kneeL: 1.0, hipLz: 0.5, hipRz: -0.15, kneeR: 0.35, spineZ: 0.1, shLx: -0.1, shLz: 1.35, elL: -0.5, shRx: 0, shRz: -2.6, elRz: -1.5 },
-        REL: { drop: 0.1, headYaw: 0.41, pelvisYaw: 0.42, chestYaw: 0.42, hipLx: -0.15, kneeL: 0.35, hipLz: 0.95, hipRx: 0.15, hipRz: -0.3, kneeR: 0.55, spineZ: -0.25, shLx: -0.15, shLz: 0.8, elL: -1.2, shRx: -0.15, shRz: -3.64, elRz: -0.75 },
-        FINISH: { drop: 0.1, headYaw: -0.05, pelvisYaw: 0.6, chestYaw: 0.7, hipLx: -0.1, kneeL: 0.35, hipLz: 0.95, hipRx: 0.3, hipRz: -0.5, kneeR: 0.9, spineZ: -0.5, shLx: -0.2, shLz: 0.3, elL: -1.8, shRx: -0.3, shRz: -5.08, elRz: 0 },
-      },
-    },
+    motion: PITCH_MOTION, // 投球フォームのキーフレーム：src/config/pitchMotion.js
   },
   ball: { color: '#FFFFFF' },
   // ホームランの特殊演出

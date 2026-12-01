@@ -15,7 +15,7 @@ const CAMS = {
   armP: [[-0.6, 1.55, -1.4], [-0.78, 1.25, 0.12]],
 };
 
-export function installDebug({ params, debug, sc, batter, audio, hud, ball, now, getQuad, homeRun, onContact, curPitch, stopLeft }) {
+export function installDebug({ params, debug, sc, batter, actors, audio, hud, ball, now, getQuad, homeRun, onContact, curPitch, stopLeft }) {
   const cam = CAMS[params.get('cam')];
   if (cam) sc.setOverride(...cam);
   if (!debug) return;
@@ -24,6 +24,8 @@ export function installDebug({ params, debug, sc, batter, audio, hud, ball, now,
     swing: () => batter.swing(now()),
     resetSwing: () => batter.reset(),
     swingAt: (progress, aim) => batter.setDebugProgress(progress, aim),
+    // 投手の姿勢の確認：phase = SET / WINDUP / PITCH / HIT、progress = 0〜1（フレームごとに呼ぶと保たれる）
+    pitchPose: (phase, progress) => { window.__pp = [phase, progress]; },
     batWorld: () => batter.batWorld(),
     bodyLocal: () => batter.bodyLocal(),
     info: () => sc.info(),

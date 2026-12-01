@@ -207,7 +207,7 @@ function frame() {
     hud.render(v, { fps, bubble: bubblePos() });
     sound.update(v);
   } else {
-    actors.pose('SET', 0, dt);
+    actors.pose(...(debug && window.__pp ? [...window.__pp, 1] : ['SET', 0, dt])); // ?debug=1 の __dbg.pitchPose で姿勢を固定できる
   }
   batter.update(t, dt);
 
@@ -230,7 +230,7 @@ const story = createStoryFlow({
 
 // 確認用の仕組み（?debug=1 で呼び出し口、?cam=... で近づいたカメラ）。ゲームの動きは変えない
 installDebug({
-  params, debug, sc, batter, audio, hud, ball, now, getQuad: () => quad,
+  params, debug, sc, batter, actors, audio, hud, ball, now, getQuad: () => quad,
   homeRun: (r) => director.homeRun(r), onContact, curPitch: () => curPitch, stopLeft: () => director.stopLeft(now()),
 });
 

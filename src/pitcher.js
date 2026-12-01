@@ -88,7 +88,7 @@ export function createPitcher(scene) {
     } else if (phase === 'PITCH') {
       applyPose(h, curve(wind + p * M.releaseSec), 1, true);
     } else if (phase === 'HIT' || phase === 'END') {
-      applyPose(h, K.FINISH, smoothK(dt), true);
+      applyPose(h, K.FIELD, 1 - Math.exp(-M.settleRate * dt), true); // フォロースルーから、守りの構えへゆっくり戻る
     } else {
       applyPose(h, K.SET, smoothK(dt), true);
     }
