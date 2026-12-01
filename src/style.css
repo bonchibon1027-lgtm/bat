@@ -271,3 +271,7 @@ html, body {
 .talk-face .sprite-art { position: absolute; left: -18px; top: 0; width: 100px; height: auto; transform: translateY(-17.5%); filter: none; }
 .talk-name { color: #FFB74D; font-size: 13px; font-weight: 800; }
 .talk-text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+
+.story-cg { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s; background: #111; }
+.story-cg.on { opacity: 1; }
+.story-cg-name { position: absolute; top: 40%; width: 100%; text-align: center; opacity: 0.6; }

@@ -23,6 +23,7 @@ export const STORY = {
   overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },
   spriteGrid: { w: 32, h: 44 }, // ドット絵の升目（縦横）
   chars: { dir: 'story/chars/', maxPx: 512 }, // 絵は長いほうを maxPx まで縮めて使う
-  bg: { dir: 'story/bg/' },        // public/story/bg/<背景名>.png があれば、グラデーションの代わりに使う // public/story/chars/<立ち絵>_<表情>.png があれば、ドット絵の代わりに使う
+  cg: { dir: 'story/cg/', exts: ['webp', 'png'] }, // 一枚絵：public/story/cg/<名前>.webp（なければ .png）
+  bg: { dir: 'story/bg/', exts: ['webp', 'png'] }, // public/story/bg/<背景名>.webp（なければ .png）があれば、会話の背景に使う // public/story/chars/<立ち絵>_<表情>.png があれば、ドット絵の代わりに使う
   plainBg: { 教室: ['#8EA9C8', '#D7E3F1'], 部室: ['#6D5B4B', '#A69378'], default: ['#455A64', '#90A4AE'] },
 };

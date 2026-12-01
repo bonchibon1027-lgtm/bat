@@ -198,7 +198,8 @@ export function createStoryFlow(ctx) {
       const cmd = runner.next();
       if (cmd.op === 'end') return finish(cmd.cleared);
       if (cmd.op === 'say') await ui.say(cmd.who, cmd.text, cmd.expr);
-      else if (cmd.op === 'bg') { ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); }
+      else if (cmd.op === 'cg') ui.setCg(cmd.name);
+      else if (cmd.op === 'bg') { ui.setCg(null); ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); }
       else if (cmd.op === 'show') ui.show(cmd.pos, cmd.id, cmd.expr);
       else if (cmd.op === 'expr') ui.setExpr(cmd.pos, cmd.expr);
       else if (cmd.op === 'hide') ui.hide(cmd.pos);

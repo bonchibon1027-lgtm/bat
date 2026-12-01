@@ -20,6 +20,8 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
   const plainName = el('div', 'story-bg-name', plain);
   const slots = {};
   ['left', 'center', 'right'].forEach((p) => { slots[p] = { el: el('div', `slot ${p}`, box), sprite: null, id: null }; });
+  const cg = el('div', 'story-cg', box);
+  const cgName = el('div', 'story-cg-name', cg);
   const fade = el('div', 'story-fade', box);
   const dlg = el('div', 'dlg', box);
   const nameTag = el('div', 'dlg-name', dlg);
@@ -59,22 +61,47 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
     destroy() { alive = false; root.innerHTML = ''; },
     // 背景：3D の背景（stage）を見せるときは、平らな背景を消す
     setBg(name, isStage) {
-      plain.hidden = isStage;
+      plain.dataset.name = name;
+      plain.hidden = isStage; // 試合の舞台は、絵がなければ 3D の背景をそのまま見せる
+      plain.style.background = '';
       if (!isStage) {
-        const [a, b] = STORY.plainBg[name] ?? STORY.plainBg.default;
-        plain.style.background = `linear-gradient(${a}, ${b})`;
+        const [a, b2] = STORY.plainBg[name] ?? STORY.plainBg.default;
+        plain.style.background = `linear-gradient(${a}, ${b2})`;
         plainName.textContent = bgDefs[name] ? `${name}（${bgDefs[name]}）` : name;
-        plain.style.backgroundImage = '';
-        // 用意された背景の絵があれば、それを使う（なければグラデーションのまま）
-        const url = `${base}${STORY.bg.dir}${encodeURIComponent(name)}.png`;
-        if (!missingBg.has(url)) {
-          const img = new Image();
-          img.onload = () => { if (plain.dataset.name === name) { plain.style.background = `center / cover no-repeat url("${url}")`; plainName.textContent = ''; } };
-          img.onerror = () => missingBg.add(url);
-          img.src = url;
-        }
-        plain.dataset.name = name;
       }
+      // 用意された背景の絵があれば、それを使う（舞台の名前でも絵を優先する）
+      const tryLoad = (i) => {
+        if (i >= STORY.bg.exts.length) return;
+        const url = `${base}${STORY.bg.dir}${encodeURIComponent(name)}.${STORY.bg.exts[i]}`;
+        if (missingBg.has(url)) { tryLoad(i + 1); return; }
+        const img = new Image();
+        img.onload = () => {
+          if (plain.dataset.name !== name) return;
+          plain.hidden = false;
+          plain.style.background = `center / cover no-repeat url("${url}")`;
+          plainName.textContent = '';
+        };
+        img.onerror = () => { missingBg.add(url); tryLoad(i + 1); };
+        img.src = url;
+      };
+      tryLoad(0);
+    },
+    // 一枚絵：画面いっぱいに重ねる（null で消す）。絵のファイルがなければ、名前だけ出す
+    setCg(name) {
+      cg.classList.toggle('on', Boolean(name));
+      if (!name) return;
+      cg.dataset.name = name;
+      cg.style.background = '';
+      cgName.textContent = name;
+      const tryLoad = (i) => {
+        if (i >= STORY.cg.exts.length) return;
+        const url = `${base}${STORY.cg.dir}${encodeURIComponent(name)}.${STORY.cg.exts[i]}`;
+        const img = new Image();
+        img.onload = () => { if (cg.dataset.name === name) { cg.style.background = `center / cover no-repeat url("${url}")`; cgName.textContent = ''; } };
+        img.onerror = () => tryLoad(i + 1);
+        img.src = url;
+      };
+      tryLoad(0);
     },
     show(pos, id, expr) {
       const s = slots[pos];

@@ -8,7 +8,7 @@
 - 1回の作業はロードマップの1フェーズだけ。先のフェーズの機能を先取りしない
 - 1ファイルは250行以内。超えそうなら分ける
 - 使ってよいパッケージは three, vite, vitest のみ。外部の画像・モデル・音声ファイルは使わない（例外は下に書いたもの）
-- 外部ファイルの例外は次のとおり（音素材は `public/audio/` に置き、出典とライセンスを CREDITS.md と src/credits.js に必ず載せる。CC BY は作者名の表示が条件）：`public/logo.png`（タイトル画面用）、`public/icon.png`（favicon 用）、`public/homerun.mp3`（ホームランの効果音・ユーザー提供）、`public/hit.mp3`（ホームラン以外の打球音・ユーザー提供）、`public/story/chars/*.png`（ストーリーの立ち絵・ユーザーが用意するドット絵。なくても動く）、`public/audio/*.mp3`（フリー素材の効果音・環境音・声。CC0 / CC BY 4.0 のものだけ。CC BY-SA や再配布禁止の素材は使わない）
+- 外部ファイルの例外は次のとおり（音素材は `public/audio/` に置き、出典とライセンスを CREDITS.md と src/credits.js に必ず載せる。CC BY は作者名の表示が条件）：`public/logo.png`（タイトル画面用）、`public/icon.png`（favicon 用）、`public/homerun.mp3`（ホームランの効果音・ユーザー提供）、`public/hit.mp3`（ホームラン以外の打球音・ユーザー提供）、`public/story/cg/*.webp`（ストーリーの一枚絵・ユーザーが用意）、`public/story/chars/*.png`（ストーリーの立ち絵・ユーザーが用意するドット絵。なくても動く）、`public/audio/*.mp3`（フリー素材の効果音・環境音・声。CC0 / CC BY 4.0 のものだけ。CC BY-SA や再配布禁止の素材は使わない）
 - 座標：窓は 0〜3、y は上向き。3D はメートル、投手側が z の負
 - 時刻は秒。performance.now() / 1000 を引数で渡す
 
