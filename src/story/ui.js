@@ -13,7 +13,7 @@ const missingBg = new Set();
 const sleep = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
 
 // 会話の画面を作る。callbacks: { onTitle } 。返す値のメソッドは、すべて「終わったら解決する Promise」
-export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
+export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = null } = {}) {
   root.innerHTML = '';
   const box = el('div', 'story', root);
   const plain = el('div', 'story-bg', box);
@@ -28,6 +28,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
   const textEl = el('div', 'dlg-text', dlg);
   const more = el('div', 'dlg-more', dlg);
   more.textContent = '▼';
+  if (badge) el('div', 'story-badge', box).textContent = badge; // ムービー中の印
   const bar = el('div', 'dlg-bar', box);
   const btn = (label, fn) => { const b = el('button', 'sbtn', bar); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(b); }; return b; };
   const choices = el('div', 'story-choices', box);

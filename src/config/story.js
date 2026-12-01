@@ -1,6 +1,8 @@
 // ストーリーモードの定数（台本の言葉の対応表・会話画面・保存キー）
 export const STORY = {
-  storage: { progress: 'sukattobat.story.progress', script: 'sukattobat.story.script' },
+  title: 'ひと夏の代打', // ストーリーモードの副題（タイトル画面・章の選択）
+  storage: { progress: 'sukattobat.story.progress' },
+  titleFaces: ['sora_笑顔', 'misaki_笑顔'], // タイトル画面のストーリーのボタンに入れる立ち絵（左・右）
   // 台本の日本語 → ゲーム内の名前
   modes: { かんたん: 'easy', ふつう: 'normal', むずかしい: 'hard', バラエティ: 'variety', エンドレス: 'endless' },
   stages: { 球場: 'stadium', バッセン: 'cage', 河原: 'river', 公園: 'park', 屋上: 'rooftop' },

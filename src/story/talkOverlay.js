@@ -12,7 +12,9 @@ const el = (tag, cls, parent) => {
 export function createTalkOverlay(characters, playSe) {
   const layer = el('div', 'talk-layer', document.body);
   layer.hidden = true;
+  el('div', 'talk-lines', layer); // 強調のときの集中線
   const box = el('div', 'talk-box', layer);
+  const flash = el('div', 'talk-flash', layer);
   const face = el('div', 'talk-face', box);
   const body = el('div', 'talk-body', box);
   const nameEl = el('div', 'talk-name', body);
@@ -20,9 +22,12 @@ export function createTalkOverlay(characters, playSe) {
   const sprites = {};
 
   // 1 行ずつ出して、タップか autoSec で次へ。全部終わったら解決する
-  function play(lines) {
+  // style: '強調' なら、集中線・赤い枠・一行ごとのパンチ演出（ラストバトルなど）
+  function play(lines, style = null) {
     return new Promise((resolve) => {
       layer.hidden = false;
+      const intense = style === '強調';
+      layer.classList.toggle('intense', intense);
       let i = 0;
       let timer = null;
       const next = () => {
@@ -39,6 +44,9 @@ export function createTalkOverlay(characters, playSe) {
           sprites[ch.id] = sprites[ch.id] ?? createSprite(ch, '通常');
           sprites[ch.id].set(l.expr ?? '通常');
           face.appendChild(sprites[ch.id].el);
+        }
+        if (intense) {
+          [box, flash].forEach((n) => { n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit'); });
         }
         timer = setTimeout(next, STORY.overlay.autoSec * 1000);
       };

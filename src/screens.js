@@ -1,8 +1,11 @@
 // タイトル画面と結果画面（DOM）
 import { CONFIG } from './config.js';
+import { STORY } from './config/story.js';
 import { CREDITS, CREDITS_OTHER } from './credits.js';
 
 const base = import.meta.env.BASE_URL;
+// ストーリーのボタンに入れる立ち絵（画像がなければ外す）
+const storyFace = (i, side) => `<img class="story-face ${side}" src="${base}${STORY.chars.dir}${STORY.titleFaces[i]}.png" alt="" onerror="this.remove()">`;
 // 横いっぱいのボタン（バラエティ）は一番下に並べる
 const MODE_KEYS = Object.keys(CONFIG.modes).sort((a, b) => Boolean(CONFIG.modes[a].wide) - Boolean(CONFIG.modes[b].wide));
 // 1 ファイル版（make-single）では画像を埋め込んで window.__ASSETS__ に入れる
@@ -28,7 +31,9 @@ export function showTitle(root, { highscores = {}, onPick, onStory }) {
     root.innerHTML = `
       <img class="logo" src="${logoSrc()}" alt="スカッとバット">
       <div class="modes">
-        <button class="btn mode wide story-btn" data-act="story"><span class="label">ストーリー</span><small>会話と試合の物語</small></button>
+        <button class="btn mode wide story-btn" data-act="story">
+          ${storyFace(0, 'l')}<span class="story-text"><span class="label">ストーリー</span><small>${STORY.title}</small></span>${storyFace(1, 'r')}
+        </button>
         ${MODE_KEYS.map((k) => `
           <button class="btn mode${CONFIG.modes[k].wide ? ' wide' : ''}" data-mode="${k}">
             <span class="label">${CONFIG.modes[k].label}</span>

@@ -147,3 +147,28 @@ describe('clear condition text', () => {
     ]);
   });
 });
+
+describe('movie mode (choices only)', () => {
+  const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
+  it('every ending can be seen by choosing only, with matches skipped as wins', () => {
+    const seen = new Set();
+    for (let trial = 0; trial < 20000 && seen.size < 9; trial++) {
+      const flags = {};
+      for (const ch of s.chapters) {
+        const r = createRunner(ch, flags);
+        for (let n = 0; n < 2000; n++) {
+          const c = r.next();
+          if (c.op === 'choice') r.choose(Math.floor(Math.random() * c.options.length));
+          else if (c.op === 'match') r.matchDone(true);
+          else if (c.op === 'ending') seen.add(c.id);
+          else if (c.op === 'end') break;
+        }
+      }
+    }
+    expect(seen.size).toBe(9);
+  });
+  it('the last battle talk is marked as intense', () => {
+    const g5 = s.chapters[3].cmds.find((c) => c.op === 'match' && c.id === 'g5');
+    expect(g5.talk.style).toBe('強調');
+  });
+});

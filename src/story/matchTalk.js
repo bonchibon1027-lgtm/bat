@@ -17,7 +17,7 @@ export function attachMatchTalk(game, talk, { overlay, isRetry = false }) {
     fired.add(key);
     if (open === 0) game.pause(at);
     open += 1;
-    chain = chain.then(() => overlay.play(lines)).then(() => {
+    chain = chain.then(() => overlay.play(lines, talk.style)).then(() => {
       open -= 1;
       if (open === 0) game.resume(nowSec());
     });

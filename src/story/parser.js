@@ -65,7 +65,12 @@ export function parseScript(text) {
       else err(no, '章（## 章 1：…）の前に会話は書けません');
       return undefined;
     }
-    if (head === '試合中会話') { talk = { id: rest, key: null, lastItem: null, data: { start: [], after: {}, last: [], homerun: [] }, line: no }; ch.talks[rest] = talk.data; return undefined; }
+    if (head === '試合中会話') {
+      const [id, ...opts] = split(rest); // 試合中会話: g5 | 演出=強調
+      talk = { key: null, lastItem: null, data: { start: [], after: {}, last: [], homerun: [], style: kv(opts.join('|'))['演出'] ?? null } };
+      ch.talks[id] = talk.data;
+      return undefined;
+    }
     if (head === 'エンディング到達') return add({ op: 'ending', id: rest, line: no });
     if (head === '章おわり') return add({ op: 'end', line: no });
     if (head === '暗転' || head === '明転') return add({ op: head === '暗転' ? 'fadeOut' : 'fadeIn', line: no });
