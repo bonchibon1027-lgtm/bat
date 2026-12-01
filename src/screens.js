@@ -3,7 +3,8 @@ import { CONFIG } from './config.js';
 import { CREDITS, CREDITS_OTHER } from './credits.js';
 
 const base = import.meta.env.BASE_URL;
-const MODE_KEYS = Object.keys(CONFIG.modes);
+// 横いっぱいのボタン（バラエティ）は一番下に並べる
+const MODE_KEYS = Object.keys(CONFIG.modes).sort((a, b) => Boolean(CONFIG.modes[a].wide) - Boolean(CONFIG.modes[b].wide));
 // 1 ファイル版（make-single）では画像を埋め込んで window.__ASSETS__ に入れる
 const logoSrc = () => window.__ASSETS__?.logo ?? `${base}logo.png`;
 
