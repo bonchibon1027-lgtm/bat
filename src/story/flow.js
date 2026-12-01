@@ -134,7 +134,7 @@ export function createStoryFlow(ctx) {
       const rows = condRows(cmd.cond, summary).map((r) => `<li class="${r.ok ? 'ok' : 'ng'}"><span>${r.ok ? '✓' : '✗'} ${esc(r.text)}</span><b>${r.actual}${r.unit ? ` ${r.unit}` : ''}</b></li>`).join('');
       const c = card(`
         <div class="mode-name">試合結果</div>
-        <div class="rank ${win ? 'win' : 'lose'}">${win ? 'クリア！' : 'ざんねん…'}</div>
+        <div class="rank ${win ? 'is-clear' : 'is-fail'}">${win ? 'クリア！' : 'ざんねん…'}</div>
         <div class="total">${summary.score} 点</div>
         <ul class="stats"><li>ホームラン <b>${summary.homeRuns}</b> 本</li><li>最大コンボ <b>${summary.maxCombo}</b></li>${summary.cause ? '<li class="boom">爆弾を打ってしまった！</li>' : ''}</ul>
         ${rows ? `<div class="story-cond-title">クリア条件</div><ul class="cond-list">${rows}</ul>` : ''}

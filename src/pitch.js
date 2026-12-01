@@ -67,6 +67,11 @@ export function iconPos(pitch, t) {
   const type = CONFIG.pitchTypes[pitch.type];
   const s = clamp(t / pitch.T, 0, 1);
   const f = 1 - Math.pow(s, type.k);
+  // 変化球の出だしは、かならず窓の中（窓の外から急に現れない）。外にはみ出す分は、はみ出さない位置までに縮める
+  const lo = I.radius;
+  const hi = W.cells - I.radius;
+  const ox = clamp(pitch.target.x + type.offset[0], lo, hi) - pitch.target.x;
+  const oy = clamp(pitch.target.y + type.offset[1], lo, hi) - pitch.target.y;
   // バラエティのフォーク：枠の中から始まり、届く前に枠の下へ沈む（枠の中で待っても打てない）
   if (pitch.kind === 'fork') {
     const sk = CONFIG.variety.forkSink;
@@ -75,8 +80,8 @@ export function iconPos(pitch, t) {
   // くねくね：横に揺れながら、近づくほど揺れが小さくなる
   const sway = pitch.type === 'wiggle' ? CONFIG.variety.wiggle.amp * (1 - s) * Math.sin(2 * Math.PI * CONFIG.variety.wiggle.freq * t) : 0;
   return {
-    x: pitch.target.x + type.offset[0] * f + sway,
-    y: pitch.target.y + type.offset[1] * f,
+    x: pitch.target.x + ox * f + sway,
+    y: pitch.target.y + oy * f,
   };
 }
 

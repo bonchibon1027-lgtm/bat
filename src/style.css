@@ -280,8 +280,8 @@ html, body {
 .sprite-art.real { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); }
 
 .story-screen.solid { background: rgba(10, 22, 48, 0.97); }
-.story-result .rank.win { color: #FFD54A; text-shadow: 0 0 18px rgba(255, 213, 74, 0.6); animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-.story-result .rank.lose { color: #90A4AE; font-size: 48px; }
+.story-result .rank.is-clear { color: #FFD54A; text-shadow: 0 0 18px rgba(255, 213, 74, 0.6); animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.story-result .rank.is-fail { color: #90A4AE; font-size: 48px; }
 .story-result .total { font-size: 34px; margin: 4px 0 10px; }
 .story-cond-title { margin-top: 14px; font-size: 14px; opacity: 0.8; }
 .cond-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }

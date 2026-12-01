@@ -183,3 +183,20 @@ describe('windowToWorld with an exact mapper', () => {
     expect(windowToWorld(1, 2, quad)).toEqual({ x: 10, y: 20, z: 0 });
   });
 });
+
+describe('breaking balls never start outside the window', () => {
+  it('curve and fork icons stay inside the 3x3 window the whole way', () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const p = createPitch(20, null, createRng(seed), 'hard');
+      for (const type of ['curve', 'fork']) {
+        for (let t = 0; t <= p.T; t += p.T / 20) {
+          const pos = iconPos({ ...p, type, kind: 'ball' }, t);
+          expect(pos.x).toBeGreaterThanOrEqual(CONFIG.icon.radius - 1e-9);
+          expect(pos.x).toBeLessThanOrEqual(CONFIG.window.cells - CONFIG.icon.radius + 1e-9);
+          expect(pos.y).toBeGreaterThanOrEqual(CONFIG.icon.radius - 1e-9);
+          expect(pos.y).toBeLessThanOrEqual(CONFIG.window.cells - CONFIG.icon.radius + 1e-9);
+        }
+      }
+    }
+  });
+});
