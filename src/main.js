@@ -207,7 +207,7 @@ function frame() {
     hud.render(v, { fps, bubble: bubblePos() });
     sound.update(v);
   } else {
-    actors.pose(...(debug && window.__pp ? [...window.__pp, 1] : ['SET', 0, dt])); // ?debug=1 の __dbg.pitchPose で姿勢を固定できる
+    if (!(debug && window.__ppHold)) actors.pose(...(debug && window.__pp ? [...window.__pp, 1] : ['SET', 0, dt])); // ?debug=1 で投手の姿勢を固定できる
   }
   batter.update(t, dt);
 

@@ -88,7 +88,7 @@ export function createPitcher(scene) {
     } else if (phase === 'PITCH' && progress < 1) {
       applyPose(h, curve(wind + p * M.releaseSec), 1, true);
     } else if (phase === 'PITCH' || phase === 'HIT' || phase === 'END') {
-      applyPose(h, K.SET, 1 - Math.exp(-M.settleRate * dt), true); // 投げきったら、すぐ投げる前の構えへ戻る
+      applyPose(h, K.RECOVER, 1 - Math.exp(-M.settleRate * dt), true); // 投げきったら、打者の方を向いて自然に立ち直る
     } else {
       applyPose(h, K.SET, smoothK(dt), true);
     }

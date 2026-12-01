@@ -1,9 +1,11 @@
+import { CONFIG } from './config.js';
 // 確認用の仕組み。?debug=1 のときだけ window.__dbg を作り、?cam=名前 で人物や球場に近づいた固定カメラにする
 // ゲームの動きは変えない（調整や画面の確認のためだけに使う）
 
 // ?cam=名前 → [カメラの位置, 見る点]
 const CAMS = {
   pitcher: [[3.2, 1.9, -15.2], [0, 1.3, -18.4]],
+  mound: [[0.5, 1.3, -14.6], [0, 1.0, -18.4]], // 本塁側から投手を正面に見る
   batter: [[1.4, 1.5, 2.6], [-0.7, 1.1, 0.1]],
   side: [[-4.2, 1.4, -0.8], [-0.6, 1.0, 0]],
   field: [[0, 38, 30], [0, 0, -70]],
@@ -26,6 +28,17 @@ export function installDebug({ params, debug, sc, batter, actors, audio, hud, ba
     swingAt: (progress, aim) => batter.setDebugProgress(progress, aim),
     // 投手の姿勢の確認：phase = SET / WINDUP / PITCH / HIT、progress = 0〜1（フレームごとに呼ぶと保たれる）
     pitchPose: (phase, progress) => { window.__pp = [phase, progress]; },
+    // 投手の動きを、ワインドアップ開始から t 秒ぶん 60fps で進めた姿勢にして止める（動きのつながりの確認）
+    pitchSim: (t, flight = 1.2) => {
+      window.__ppHold = true;
+      const W = CONFIG.timing.windupSec;
+      actors.pose('SET', 0, 1);
+      for (let x = 0; x <= t + 1e-9; x += 1 / 60) {
+        if (x < W) actors.pose('WINDUP', x / W, 1 / 60);
+        else if (x < W + flight) actors.pose('PITCH', (x - W) / actors.releaseSec, 1 / 60);
+        else actors.pose('HIT', 0, 1 / 60);
+      }
+    },
     batWorld: () => batter.batWorld(),
     bodyLocal: () => batter.bodyLocal(),
     info: () => sc.info(),
