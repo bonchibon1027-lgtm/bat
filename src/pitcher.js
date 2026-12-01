@@ -85,10 +85,10 @@ export function createPitcher(scene) {
     const p = clamp01(progress);
     if (phase === 'WINDUP') {
       applyPose(h, curve(p * wind), 1, true);
-    } else if (phase === 'PITCH') {
+    } else if (phase === 'PITCH' && progress < 1) {
       applyPose(h, curve(wind + p * M.releaseSec), 1, true);
-    } else if (phase === 'HIT' || phase === 'END') {
-      applyPose(h, K.FIELD, 1 - Math.exp(-M.settleRate * dt), true); // フォロースルーから、守りの構えへゆっくり戻る
+    } else if (phase === 'PITCH' || phase === 'HIT' || phase === 'END') {
+      applyPose(h, K.SET, 1 - Math.exp(-M.settleRate * dt), true); // 投げきったら、すぐ投げる前の構えへ戻る
     } else {
       applyPose(h, K.SET, smoothK(dt), true);
     }
