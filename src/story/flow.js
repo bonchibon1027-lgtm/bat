@@ -143,7 +143,7 @@ export function createStoryFlow(ctx) {
       const cmd = runner.next();
       if (cmd.op === 'end') { ui.destroy(); return cmd.cleared ? 'cleared' : 'done'; }
       if (cmd.op === 'say') await ui.say(cmd.who, cmd.text, cmd.expr);
-      else if (cmd.op === 'cg') ui.setCg(cmd.name);
+      else if (cmd.op === 'cg') { if ((await ui.setCg(cmd.name)) && cmd.wait) await ui.wait(cmd.wait); }
       else if (cmd.op === 'bg') { curBg = cmd.name; ui.setCg(null); ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); ctx.bgm.setAmbient(cmd.name); }
       else if (cmd.op === 'show') ui.show(cmd.pos, cmd.id, cmd.expr);
       else if (cmd.op === 'expr') ui.setExpr(cmd.pos, cmd.expr);

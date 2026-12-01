@@ -20,7 +20,8 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
   const slots = {};
   ['left', 'center', 'right'].forEach((p) => { slots[p] = { el: el('div', `slot ${p}`, box), sprite: null, id: null }; });
   const cg = el('div', 'story-cg', box);
-  const cgName = el('div', 'story-cg-name', cg);
+  const cgBack = el('div', 'cg-back', cg); // 絵をぼかして画面いっぱいに敷く
+  const cgMain = el('div', 'cg-main', cg); // 絵そのもの（切れないように全体を、会話枠の上に収める）
   const fade = el('div', 'story-fade', box);
   const loadingEl = el('div', 'story-loading', box);
   loadingEl.textContent = '読み込み中…';
@@ -41,6 +42,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
   // 立ち絵の足もとを、会話枠の上端にぴったり合わせる（枠の高さが変わっても、画面の大きさが変わっても）
   const sync = () => {
     const gap = box.clientHeight - dlg.offsetTop - STORY.slotOverlapPx;
+    box.style.setProperty('--dlg-top', `${box.clientHeight - dlg.offsetTop + STORY.cgGapPx}px`); // 一枚絵は、会話枠の上に収める
     Object.values(slots).forEach((sl) => { sl.el.style.bottom = `${gap}px`; });
   };
   const onResize = () => sync();
@@ -105,18 +107,17 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
         plainName.textContent = '';
       });
     },
-    // 一枚絵：画面いっぱいに重ねる（null で消す）。絵のファイルがなければ、名前だけ出す
-    setCg(name) {
-      cg.classList.toggle('on', Boolean(name));
-      if (!name) return;
-      cg.dataset.name = name;
-      cg.style.background = '';
-      cgName.textContent = name;
-      loadFirst(cgUrls(name)).then((hit) => {
-        if (!hit || cg.dataset.name !== name) return;
-        cg.style.background = `center / cover no-repeat url("${hit.url}")`;
-        cgName.textContent = '';
-      });
+    // 一枚絵：絵の全体が見えるよう会話枠の上に収め、まわりはぼかした同じ絵で埋める（null で消す）。
+    // 絵のファイルがなければ出さない。出したら true を返す
+    async setCg(name) {
+      cg.dataset.name = name ?? '';
+      if (!name) { cg.classList.remove('on'); return false; }
+      const hit = await loadFirst(cgUrls(name));
+      if (!hit || cg.dataset.name !== name) return false;
+      cgBack.style.backgroundImage = `url("${hit.url}")`;
+      cgMain.style.backgroundImage = `url("${hit.url}")`;
+      cg.classList.add('on');
+      return true;
     },
     show(pos, id, expr) {
       const s = slots[pos];

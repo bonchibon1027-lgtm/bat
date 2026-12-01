@@ -74,7 +74,11 @@ export function parseScript(text) {
     if (head === 'エンディング到達') return add({ op: 'ending', id: rest, line: no });
     if (head === '章おわり') return add({ op: 'end', line: no });
     if (head === '暗転' || head === '明転') return add({ op: head === '暗転' ? 'fadeOut' : 'fadeIn', line: no });
-    if (head === 'CG') return add({ op: 'cg', name: rest === '消す' ? null : rest, line: no });
+    if (head === 'CG') { // CG: 名前 | 待つ=1.5（絵があるときだけ、秒数だけ見せる）。CG: 消す
+      const [name, ...opts] = split(rest);
+      const w = Number(kv(opts.join('|'))['待つ']) || 0;
+      return add({ op: 'cg', name: name === '消す' ? null : name, wait: w, line: no });
+    }
     if (head === '背景') return add({ op: 'bg', name: rest, line: no });
     if (head === 'BGM') return add({ op: 'bgm', name: rest, line: no });
     if (head === 'SE') return add({ op: 'se', name: rest, line: no });

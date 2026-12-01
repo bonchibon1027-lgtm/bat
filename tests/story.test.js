@@ -129,13 +129,16 @@ describe('shipped scenario', () => {
 describe('CG command', () => {
   it('parses CG and 消す', () => {
     const c = parseScript('## 章 1：t\nCG: 花火\nCG: 消す').chapters[0].cmds;
-    expect(c).toEqual([{ op: 'cg', name: '花火', line: 2 }, { op: 'cg', name: null, line: 3 }]);
+    expect(c).toEqual([{ op: 'cg', name: '花火', wait: 0, line: 2 }, { op: 'cg', name: null, wait: 0, line: 3 }]);
+    expect(parseScript('## 章 1：t\nCG: ED_bad | 待つ=2').chapters[0].cmds[0]).toMatchObject({ name: 'ED_bad', wait: 2 });
   });
   it('every CG used in the shipped scenario has an image file', () => {
     const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
     const names = new Set(s.chapters.flatMap((c) => c.cmds).filter((c) => c.op === 'cg' && c.name).map((c) => c.name));
-    expect(names.size).toBe(4);
-    names.forEach((n) => expect(() => readFileSync(new URL(`../public/story/cg/${n}.webp`, import.meta.url))).not.toThrow());
+    // ED_（エンディングの一枚絵）は、絵が届くまでは出さない。それ以外は、かならず絵のファイルがある
+    const fixed = [...names].filter((n) => !n.startsWith('ED_'));
+    expect(fixed.length).toBe(4);
+    fixed.forEach((n) => expect(() => readFileSync(new URL(`../public/story/cg/${n}.webp`, import.meta.url))).not.toThrow());
   });
 });
 

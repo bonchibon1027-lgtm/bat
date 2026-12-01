@@ -279,9 +279,10 @@ html, body {
 .talk-name { color: #FFB74D; font-size: clamp(17px, min(4.6vw, 3.4vh), 30px); font-weight: 900; }
 .talk-text { font-size: clamp(22px, min(6vw, 5vh), 46px); line-height: 1.4; white-space: pre-wrap; }
 
-.story-cg { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s; background: #111; }
+.story-cg { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s; background: #111; overflow: hidden; }
+.story-cg .cg-back { position: absolute; inset: -8%; background: center / cover no-repeat; filter: blur(18px) brightness(0.55); }
+.story-cg .cg-main { position: absolute; left: 0; right: 0; top: 0; bottom: var(--dlg-top, 30%); background: center bottom / contain no-repeat; filter: drop-shadow(0 0 24px rgba(0, 0, 0, 0.55)); }
 .story-cg.on { opacity: 1; }
-.story-cg-name { position: absolute; top: 40%; width: 100%; text-align: center; opacity: 0.6; }
 .talk-face .sprite-art.real { width: 156%; left: -28%; transform: translateY(-6%); }
 .sprite-art.real { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); }
 

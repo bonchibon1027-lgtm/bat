@@ -43,6 +43,7 @@ export const STORY = {
   fadeSec: 0.6, fadeSkipSec: 0.1, // 暗転・明転の長さ（スキップ中は短く）
   loadingShowSec: 0.25, loadingMaxSec: 4, // 章の画像が読み込み中のとき「読み込み中…」を出すまでの秒 / 待つ上限
   mobileMaxSprites: 2, // スマホの縦画面で同時に出す立ち絵の数（話した人が現れる）
+  cgGapPx: 6, // 一枚絵と会話枠の間のすき間
   slotOverlapPx: 4, // 立ち絵の足もとを、会話枠の中へ少し重ねる（隙間をなくす）
   // 試合中の会話（オーバーレイ）
   overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },
