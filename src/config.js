@@ -70,9 +70,7 @@ export const CONFIG = {
   render: { exposure: 1.05, shadowSize: 1.3, shadowOpacity: 0.45, poseSmooth: 12 },
   batter: {
     pos: [-0.66, 0, 0.12],
-    rotY: 1.5708, // 本塁（+x）を向く。左肩が投手側
-    opacity: 1,
-    number: '51',
+    rotY: 1.5708, opacity: 1, number: '51', // rotY：本塁（+x）を向く（左肩が投手側）
     colors: {
       jersey: '#B71C1C', pants: '#F4F4F4', socks: '#B71C1C', shoes: '#111111', belt: '#1A1A1A',
       helmet: '#B71C1C', skin: '#E3B48C', gloves: '#F5F5F5', bat: '#C89B5E', number: '#FFFFFF', trim: '#FFFFFF',
@@ -97,8 +95,9 @@ export const CONFIG = {
       [0.06, { hands: [-0.14, 1.18, 0.2], yaw: -1.7, pitch: 0.4, pelvis: 0.35, chest: -0.2, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1], elbowL: [0.4, -1, 0.2], elbowR: [-0.5, -1, -0.1] }],
       [0.12, { hands: [0.02, 1.05, 0.36], yaw: 0.15, pitch: -0.03, pelvis: 0.8, chest: 0.0, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3], elbowL: [0.5, -1, 0], elbowR: [-0.2, -1, 0.3] }],
       [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.18, 0.12, -0.45, 0.9, 0.5], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
-      // フィニッシュ：胸は投手の方、両手は前の肩の上、バットは背中側（捕手側）へ斜め下に巻き付ける。後ろ足はつま先で返す
-      [0.5, { hands: [0.0, 1.52, -0.2], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0, -0.5, 1] }],
+      // フィニッシュ：両手は前の肩のそば（体の外）、バットは背中側へ巻き付ける。そのあと 1.2 秒までに腕をほどいてバットを下ろす
+      [0.5, { hands: [0.24, 1.5, -0.1], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0.4, -0.3, 1] }],
+      [1.2, { hands: [0.3, 1.06, 0.2], yaw: 1.9, pitch: -1.2, pelvis: 0.9, chest: 0.3, shift: 0.06, spineZ: 0, legs: [-0.15, 0.15, -0.3, 0.45, 0.2], elbowL: [0.7, -1, 0.1], elbowR: [0.3, -1, 0.2] }],
     ],
     contactIndex: 2,
     // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直す設定（打者のローカル座標）
