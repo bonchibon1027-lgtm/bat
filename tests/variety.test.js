@@ -95,3 +95,13 @@ describe('bowling mash in the game', () => {
     expect(evt.mashes[0]).toMatchObject({ outcome: 'dud', points: 0 });
   });
 });
+
+describe('variety fork', () => {
+  it('starts inside the window and ends below it, so swinging in the window never meets it', () => {
+    const p = { ...createPitch(2, null, createRng(3), 'variety'), kind: 'fork', type: 'straight' };
+    expect(iconPos(p, 0).y).toBeCloseTo(p.target.y, 9);
+    expect(iconPos(p, p.T).y).toBeCloseTo(CONFIG.variety.forkSink.to, 9);
+    expect(iconPos(p, p.T).y).toBeLessThan(CONFIG.star.clampMin - CONFIG.judge.contactD);
+    expect(iconPos(p, p.T * 0.3).y).toBeGreaterThan(0);
+  });
+});
