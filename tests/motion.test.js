@@ -7,9 +7,10 @@ const sum = (phases, names) => phases.filter((p) => !names || names.includes(p.n
 
 describe('pitcher motion data', () => {
   const P = MOTION.pitcher;
-  it('the whole cycle (set → … → recover) is about 2 seconds', () => {
-    expect(0.4 + sum(P.phases)).toBeGreaterThan(1.7);
-    expect(0.4 + sum(P.phases)).toBeLessThan(2.3);
+  it('the cycle set → … → recover is about 2 seconds (walking back to the rubber comes after)', () => {
+    const cycle = 0.4 + sum(P.phases.filter((ph) => ph.name !== 'walkBack'));
+    expect(cycle).toBeGreaterThan(1.7);
+    expect(cycle).toBeLessThan(2.3);
   });
   it('for every pitch type, the motion before the release fits in the game\'s wind-up (+ the shortest set)', () => {
     const minSet = CONFIG.timing.setSec - Math.max(...Object.values(CONFIG.modes).map((m) => m.setJitter ?? 0));

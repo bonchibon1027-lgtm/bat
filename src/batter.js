@@ -1,12 +1,11 @@
-// 打者（右打ち）：人体モデルにヘルメット・手袋・バットを付ける
-// 動きはデータ（src/config/motion.json の batter）：構え（ワグル）→ 投手のリリースで load → 指を離すと swing → contact →
-// フォロースルー（結果ごとに保持・かざす・よろける）→ reset → 構え。腰 → 胸 → 腕 → バットの順に遅れて動き出し、ミートで追いつく
-// 腕は両手がバットを握り続けるように計算（ik.js）、脚は腰のひねりを打ち消して地面に残す
+// 打者（右打ち）。動きは src/config/motion.json の batter：構え（ワグル）→ 投手のリリースで load → 指を離すと swing →
+// フォロースルー（結果ごとに保持・かざす・よろける）→ reset。腕は両手がバットを握るよう計算（ik.js）、体にめり込ませない（bodyGuard.js）
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createHumanoid, std } from './humanoid.js';
 import { solveTwoBone } from './ik.js';
 import { aimedContact } from './batAim.js';
+import { createBodyGuard } from './bodyGuard.js';
 import { createTimeline, resolvePoses } from './motion/timeline.js';
 import MOTION from './config/motion.json';
 
@@ -17,6 +16,7 @@ const R = BODY.headR;
 const UP = new THREE.Vector3(0, 1, 0);
 const GRIP_GAP = 0.095; // 左手（下）と右手（上）の間隔
 const KNOB = 0.04;      // 左手からグリップエンドまで
+const BAT_LEN = 0.8;    // 握りからバットの先まで（めり込みの確認に使う）
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
@@ -76,6 +76,7 @@ export function createBatter(scene) {
   scene.add(h.root);
   addHelmet(h.head, BT.colors.helmet);
   const bat = makeBat();
+  const guard = createBodyGuard(h);
   h.root.add(bat);
   if (BT.opacity < 1) {
     h.root.traverse((o) => { if (o.material) { o.material.transparent = true; o.material.opacity = BT.opacity; } });
@@ -147,9 +148,12 @@ export function createBatter(scene) {
     groundFeet();
 
     // 両手とバット（手は腕の届く範囲に寄せる）
-    const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+    let dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
     h.root.updateMatrixWorld(true);
-    const hands = reachable(new THREE.Vector3(hx, hy, hz), dir);
+    // 手とバットが胴・頭にめり込まないよう外へ出してから、腕の届く範囲に寄せる
+    let hands = reachable(guard.hands(new THREE.Vector3(hx, hy, hz)), dir);
+    dir = guard.bat(hands, dir, BAT_LEN);
+    hands = reachable(guard.hands(hands), dir);
     const reach = BODY.foreArm + BODY.hand;
     const poleL = new THREE.Vector3(poles[0], poles[1], poles[2]).normalize();
     const poleR = new THREE.Vector3(poles[3], poles[4], poles[5]).normalize();

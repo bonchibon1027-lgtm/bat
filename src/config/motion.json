@@ -31,6 +31,12 @@
     "name": "recover",
     "duration": 0.4,
     "ease": "outBack",
+    "pose": "standFwd"
+   },
+   {
+    "name": "walkBack",
+    "duration": 1.0,
+    "ease": "inOut",
     "pose": "set"
    }
   ],
@@ -58,7 +64,8 @@
     "ankleR": 0,
     "elRz": 0,
     "headX": 0,
-    "wristRy": 0
+    "wristRy": 0,
+    "shiftX": 0
    },
    "windup": {
     "drop": 0.0,
@@ -76,7 +83,8 @@
     "elL": -55,
     "shRx": -150,
     "shRz": 10,
-    "elRx": -55
+    "elRx": -55,
+    "shiftX": -0.04
    },
    "stride": {
     "drop": 0.1,
@@ -98,7 +106,8 @@
     "shRx": 0,
     "shRz": -150,
     "elRx": 0,
-    "elRz": -90
+    "elRz": -90,
+    "shiftX": 0.26
    },
    "release": {
     "drop": 0.12,
@@ -119,7 +128,8 @@
     "shRx": -10,
     "shRz": -210,
     "elRx": 0,
-    "elRz": -35
+    "elRz": -35,
+    "shiftX": 0.4
    },
    "follow": {
     "drop": 0.16,
@@ -140,7 +150,34 @@
     "shRx": -25,
     "shRz": -300,
     "elRx": 0,
-    "elRz": -15
+    "elRz": -15,
+    "shiftX": 0.55
+   },
+   "standFwd": {
+    "drop": 0,
+    "headYaw": 40,
+    "hipLz": 12,
+    "hipRz": -4,
+    "kneeL": 4.6,
+    "kneeR": 4.6,
+    "shLx": -22.9,
+    "shLz": -28.6,
+    "elL": -111.7,
+    "shRx": -22.9,
+    "shRz": 28.6,
+    "elRx": -111.7,
+    "pelvisYaw": 30,
+    "chestYaw": 0,
+    "spineX": 0,
+    "spineZ": 0,
+    "hipLx": 0,
+    "hipRx": 0,
+    "ankleL": 0,
+    "ankleR": 0,
+    "elRz": 0,
+    "headX": 0,
+    "wristRy": 0,
+    "shiftX": 0.55
    }
   },
   "base": "set",
@@ -215,7 +252,35 @@
     "wrist": 25
    }
   },
-  "ballBackInHand": 0.5
+  "ballBackInHand": 0.5,
+  "linear": [
+   "drop",
+   "shiftX"
+  ],
+  "plant": {
+   "_comment": "足の固定：L＝踏み込んだ前足（踏み込みの終わりから、フォロースルーの終わりまで）、R＝軸足（構えからリリースまで）。fade＝かけ外しの秒、pole＝ひざの向き（腰の座標）",
+   "L": {
+    "from": "stride",
+    "fromEnd": true,
+    "to": "follow",
+    "fade": 0.05,
+    "pole": [
+     0.6,
+     0,
+     1
+    ]
+   },
+   "R": {
+    "from": null,
+    "to": "release",
+    "fade": 0.06,
+    "pole": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
  },
  "batter": {
   "_comment": "打者（右打ち）。角度は度。hands（両手の握り）と shift（体重移動）は m、elbowL/elbowR（ひじを向ける方向）は向きの成分。打者のローカル座標：前 = +z（本塁）、+x = 投手側。yaw = バットの水平の向き（0 = 本塁、+90 = 投手、−90 = 捕手）、pitch = バットの仰角",
@@ -349,9 +414,9 @@
    },
    "wrap": {
     "hands": [
-     0.3,
+     0.42,
      1.32,
-     0.14
+     0.12
     ],
     "yaw": 195,
     "pitch": -5,
@@ -379,12 +444,12 @@
    },
    "finish": {
     "hands": [
-     0.24,
-     1.5,
-     -0.1
+     0.2,
+     1.55,
+     -0.22
     ],
     "yaw": 283.6,
-    "pitch": -17.2,
+    "pitch": -35,
     "pelvis": 74.5,
     "chest": 34.4,
     "shift": 0.1,
@@ -505,36 +570,31 @@
   },
   "contactPhase": "swing",
   "sequences": {
-   "_comment": "スイングの局面の並び（結果ごと）。swing の終わりがミート（手とバットは関節の遅れぶん遅れて動き出し、ここで追いつく）。hold は振り終わりの保持",
+   "_comment": "スイングの局面の並び（結果ごと）。swing の終わりがミート（chain：手とバットは関節の遅れぶん遅れて動き出し、ここで追いつく）。smooth の局面どうしは速さを途切れさせずにつなぐ。ヒットストップは当たりのときだけ演出側で止める",
    "hit": [
     {
      "name": "swing",
      "duration": 0.12,
-     "ease": "in",
-     "pose": "contact"
-    },
-    {
-     "name": "contact",
-     "duration": 0.06,
-     "ease": "none",
-     "pose": "contact"
+     "ease": "smooth",
+     "pose": "contact",
+     "chain": true
     },
     {
      "name": "extend",
      "duration": 0.07,
-     "ease": "out",
+     "ease": "smooth",
      "pose": "extend"
     },
     {
      "name": "wrap",
      "duration": 0.08,
-     "ease": "linear",
+     "ease": "smooth",
      "pose": "wrap"
     },
     {
      "name": "finish",
-     "duration": 0.12,
-     "ease": "out",
+     "duration": 0.14,
+     "ease": "smooth",
      "pose": "finish"
     },
     {
@@ -554,31 +614,26 @@
     {
      "name": "swing",
      "duration": 0.12,
-     "ease": "in",
-     "pose": "contact"
-    },
-    {
-     "name": "contact",
-     "duration": 0.06,
-     "ease": "none",
-     "pose": "contact"
+     "ease": "smooth",
+     "pose": "contact",
+     "chain": true
     },
     {
      "name": "extend",
      "duration": 0.07,
-     "ease": "out",
+     "ease": "smooth",
      "pose": "extend"
     },
     {
      "name": "wrap",
      "duration": 0.08,
-     "ease": "linear",
+     "ease": "smooth",
      "pose": "wrap"
     },
     {
      "name": "finish",
-     "duration": 0.12,
-     "ease": "out",
+     "duration": 0.14,
+     "ease": "smooth",
      "pose": "finish"
     },
     {
@@ -610,31 +665,26 @@
     {
      "name": "swing",
      "duration": 0.12,
-     "ease": "in",
-     "pose": "contact"
-    },
-    {
-     "name": "contact",
-     "duration": 0.06,
-     "ease": "none",
-     "pose": "contact"
+     "ease": "smooth",
+     "pose": "contact",
+     "chain": true
     },
     {
      "name": "extend",
      "duration": 0.07,
-     "ease": "out",
+     "ease": "smooth",
      "pose": "extend"
     },
     {
      "name": "wrap",
      "duration": 0.08,
-     "ease": "linear",
+     "ease": "smooth",
      "pose": "wrap"
     },
     {
      "name": "finish",
-     "duration": 0.12,
-     "ease": "out",
+     "duration": 0.14,
+     "ease": "smooth",
      "pose": "foulFinish"
     },
     {
@@ -654,25 +704,26 @@
     {
      "name": "swing",
      "duration": 0.12,
-     "ease": "in",
-     "pose": "contact"
+     "ease": "smooth",
+     "pose": "contact",
+     "chain": true
     },
     {
      "name": "extend",
      "duration": 0.07,
-     "ease": "linear",
+     "ease": "smooth",
      "pose": "extend"
     },
     {
      "name": "wrap",
      "duration": 0.08,
-     "ease": "linear",
+     "ease": "smooth",
      "pose": "wrap"
     },
     {
      "name": "finish",
      "duration": 0.12,
-     "ease": "out",
+     "ease": "smooth",
      "pose": "finish"
     },
     {

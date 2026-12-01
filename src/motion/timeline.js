@@ -10,6 +10,7 @@ export const EASE = {
   in: (u) => u * u * u,
   out: (u) => 1 - Math.pow(1 - u, 3),
   inOut: (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2),
+  smooth: (u) => u, // 実際の補間は createTimeline の中（となりの局面と速さをつなぐ）
   // 少し行きすぎてから戻る（係数 1.7 ≒ 10% のオーバーシュート）
   outBack: (u) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
 };
@@ -51,28 +52,43 @@ export function createTimeline({ phases, poses, from, fromPose = null, chain = {
   const linearSet = new Set(poses._linear ?? ['drop']);
   const channels = [...new Set([...Object.keys(start), ...list.flatMap((ph) => Object.keys(poses[ph.pose]))])];
 
+  // チャンネル c の、各局面の終わりの値（回転は近いほうの向きへ。長さ・向きの成分はそのまま）
+  function keys(c) {
+    const v = [start[c] ?? 0];
+    list.forEach((ph) => {
+      const prev = v[v.length - 1];
+      let target = poses[ph.pose][c] ?? prev;
+      const d = prev - target;
+      if (!linearSet.has(c) && Math.abs(d) > Math.PI + 1e-6) target += TAU * Math.round(d / TAU);
+      v.push(target);
+    });
+    return v;
+  }
+  const smooth = (k) => list[k]?.ease === 'smooth';
+  const T = [0, ...list.map((ph) => ph.end)]; // 局面の境目の時刻
+
   function at(tau) {
     const out = {};
     channels.forEach((c) => {
       const dl = delayOf[c] ?? 0;
       const tc = catchUp ? tau : tau - dl;
-      let prev = start[c] ?? 0;
-      if (tc <= 0) { out[c] = prev; return; }
-      for (const ph of list) {
-        let target = poses[ph.pose][c] ?? prev;
-        // 回転は近いほうの向きへ（1 周回り込まない）。長さ・向きの成分はそのまま
-        const d = prev - target;
-        if (!linearSet.has(c) && Math.abs(d) > Math.PI + 1e-6) target += TAU * Math.round(d / TAU);
-        if (tc < ph.end) {
-          // catchUp：遅れ dl だけ遅く動き出し、局面の終わりで追いつく
-          const w = catchUp ? Math.min(dl, ph.dur * 0.8) : 0;
-          const u = ph.dur > 0 ? clamp01((tc - ph.start - w) / (ph.dur - w)) : 1;
-          out[c] = prev + (target - prev) * (EASE[ph.ease] ?? EASE.linear)(u);
-          return;
-        }
-        prev = target;
-      }
-      out[c] = prev;
+      const V = keys(c);
+      if (tc <= 0) { out[c] = V[0]; return; }
+      const k = list.findIndex((ph) => tc < ph.end);
+      if (k < 0) { out[c] = V[V.length - 1]; return; }
+      const ph = list[k];
+      // catchUp：chain の局面だけ、遅れ dl だけ遅く動き出し、局面の終わりで追いつく
+      const w = catchUp && ph.chain ? Math.min(dl, ph.dur * 0.8) : 0;
+      const u = ph.dur > 0 ? clamp01((tc - ph.start - w) / (ph.dur - w)) : 1;
+      const a = V[k];
+      const b = V[k + 1];
+      if (!smooth(k)) { out[c] = a + (b - a) * (EASE[ph.ease] ?? EASE.linear)(u); return; }
+      // smooth：となりの局面も smooth なら、速さが途切れないようにつなぐ（エルミート補間）。端では止まる
+      const m0 = smooth(k - 1) ? ((b - V[k - 1]) / (T[k + 1] - T[k - 1])) * ph.dur : 0;
+      const m1 = smooth(k + 1) ? ((V[k + 2] - a) / (T[k + 2] - T[k])) * ph.dur : 0;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      out[c] = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b + (u3 - u2) * m1;
     });
     return out;
   }

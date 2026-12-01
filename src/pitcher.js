@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { createHumanoid, std, applyPose } from './humanoid.js';
 import { createTimeline, resolvePoses } from './motion/timeline.js';
+import { createFootPlant } from './footPlant.js';
 import MOTION from './config/motion.json';
 
 const P = CONFIG.pitcher;
@@ -75,7 +76,8 @@ export function createPitcher(scene) {
   ball.position.set(0, -0.085, 0.025);
   h.wristR.add(ball);
 
-  const poses = resolvePoses(D.poses, D.base);
+  const poses = resolvePoses(D.poses, D.base, D.linear);
+  const feet = createFootPlant(h);
   const timelines = new Map(); // 球種 → タイムライン（踏み込み・リリースの長さが球種で変わる）
   const pitchType = (type) => D.pitchTypes[type] ?? D.pitchTypes.straight;
   function timeline(type) {
@@ -105,6 +107,35 @@ export function createPitcher(scene) {
     return Math.sin(((x - a) / (b - a)) * Math.PI);
   }
 
+  // 関節の角度を当てる（足首で、ももの開きを打ち消して靴が横に倒れないようにする）
+  function fk(p) {
+    applyPose(h, p, 1, true);
+    h.ankleL.rotation.z = -h.hipL.rotation.z;
+    h.ankleR.rotation.z = -h.hipR.rotation.z;
+  }
+  // 足を固定する位置（球種ごと）：軸足は構えの位置、前足は踏み込んだ位置。高さは構えの足の高さ（地面）
+  const plants = new Map();
+  function plantsFor(type) {
+    if (plants.has(type)) return plants.get(type);
+    const tl = timeline(type);
+    fk(tl.at(-1));
+    const ground = Math.min(feet.capture('L').pos.y, feet.capture('R').pos.y);
+    const R = feet.capture('R', ground);
+    fk(tl.at(tl.endOf(D.plant.L.from)));
+    const L = feet.capture('L', ground);
+    plants.set(type, { L, R });
+    return plants.get(type);
+  }
+  // 固定のかかり具合（0〜1）：from の局面（の終わり）から to の局面の終わりまで。前後 fade 秒でかけ外し
+  function plantWeight(cfg, x, tl) {
+    const a = cfg.from == null ? -Infinity : cfg.fromEnd ? tl.endOf(cfg.from) : tl.startOf(cfg.from);
+    const b = tl.endOf(cfg.to);
+    if (x < a - cfg.fade || x > b + cfg.fade) return 0;
+    if (x < a) return 1 - (a - x) / cfg.fade;
+    if (x > b) return 1 - (x - b) / cfg.fade;
+    return 1;
+  }
+
   // tau：リリースからの秒（負ならリリース前）。type：球種。now：秒（呼吸の揺れに使う）
   function poseAt(tau, type = 'straight', now = 0) {
     const tl = timeline(type);
@@ -115,10 +146,10 @@ export function createPitcher(scene) {
     const s = Math.sin(now * Math.PI * 2 * D.breath.hz);
     p.spineX += w * D.breath.spineX * DEG * s;
     p.drop += w * D.breath.drop * s;
-    applyPose(h, p, 1, true);
-    // 足首で、ももの開きを打ち消して靴が横に倒れないようにする
-    h.ankleL.rotation.z = -h.hipL.rotation.z;
-    h.ankleR.rotation.z = -h.hipR.rotation.z;
+    fk(p);
+    // 足を地面に固定する：軸足（右）はリリースまで、踏み込んだ前足（左）はフォロースルーまで。体はその上を前へ出る
+    const pl = plantsFor(type);
+    ['R', 'L'].forEach((side) => feet.plant(side, pl[side], plantWeight(D.plant[side], x, tl), new THREE.Vector3(...D.plant[side].pole).normalize()));
     // 手の中のボール：リリースまで見せる。投げたあとは、立て直しの途中で手がグローブに入ってから持つ
     const back = tl.startOf('recover') + D.ballBackInHand * (tl.endOf('recover') - tl.startOf('recover'));
     ball.visible = x < eventTime(tl) || x > back;

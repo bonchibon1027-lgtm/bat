@@ -85,6 +85,8 @@ export const CONFIG = {
     // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直す設定（打者のローカル座標）
     // shoulder = 両肩の中点、reach = 肩から手を伸ばせる長さ、minHand = 手を肩から離す最小、sweet = 手から芯まで（m）
     aim: { shoulder: [0.10, 1.33, 0.09], reach: 0.46, minHand: 0.16, sweet: 0.625 },
+    // 腕とバットを体にめり込ませない補正：胴の楕円の半径（左右・前後 m）、余白、頭の大きさ（headR の倍）、バットを調べる点の数と回数
+    guard: { torsoRx: 0.176, torsoRz: 0.12, margin: 0.05, headScale: 1.25, batSamples: 8, batIters: 3 },
   },
   pitcher: {
     pos: [0, 0.25, -18.44],

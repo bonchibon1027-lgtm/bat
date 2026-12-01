@@ -186,7 +186,7 @@ export function createHumanoid({ colors: c, number, handColor }) {
 // drop は腰を下げる量（m）。それ以外は関節の回転
 function channels(h) {
   return {
-    drop: [h.pelvis.position, 'y'],
+    drop: [h.pelvis.position, 'y'], shiftX: [h.pelvis.position, 'x'], // shiftX：腰を前後へ（投手は本塁の方へ体を出す）
     pelvisYaw: [h.pelvis.rotation, 'y'], spineX: [h.spine.rotation, 'x'], spineZ: [h.spine.rotation, 'z'],
     chestYaw: [h.chest.rotation, 'y'], headYaw: [h.head.rotation, 'y'], headX: [h.head.rotation, 'x'],
     hipLx: [h.hipL.rotation, 'x'], hipLz: [h.hipL.rotation, 'z'], kneeL: [h.kneeL.rotation, 'x'], ankleL: [h.ankleL.rotation, 'x'],
