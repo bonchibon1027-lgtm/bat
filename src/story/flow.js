@@ -23,6 +23,7 @@ export function createStoryFlow(ctx) {
 
   let script = null;
   let progress = read(S.progress, { cleared: [], flags: {} });
+  progress.endings = progress.endings ?? [];
 
   const load = () => { script = parseScript(read(S.script, null) ?? defaultScript); };
   const card = (html) => { screen.hidden = false; screen.innerHTML = `<div class="card story-card">${html}</div>`; return screen.firstChild; };
@@ -50,6 +51,7 @@ export function createStoryFlow(ctx) {
     const c = card(`
       <div class="mode-name">ストーリー</div>${errors}
       <div class="story-list">${list || '<p>章がありません。台本を読み込んでください。</p>'}</div>
+      <div class="actions"><button class="btn" data-act="endings">エンディング ${progress.endings.filter((id) => script.endings[id]).length} / ${Object.keys(script.endings).length}</button></div>
       <div class="actions"><button class="btn ghost" data-act="paste">台本を読み込む</button>
         <button class="btn ghost" data-act="reset">進行をリセット</button>
         <button class="btn ghost" data-act="back">もどる</button></div>`);
@@ -59,8 +61,42 @@ export function createStoryFlow(ctx) {
       if (b.dataset.ch != null) { ctx.unlock(); play(script.chapters[Number(b.dataset.ch)]); }
       else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
       else if (b.dataset.act === 'paste') paste();
-      else if (b.dataset.act === 'reset') { progress = { cleared: [], flags: {}, snap: {} }; write(S.progress, progress); select(); }
+      else if (b.dataset.act === 'endings') endingList();
+      else if (b.dataset.act === 'reset') { progress = { cleared: [], flags: {}, snap: {}, endings: progress.endings }; write(S.progress, progress); select(); } // 見たエンディングは残す
     };
+  }
+
+  // エンディング一覧：見たものは名前、まだのものはヒント
+  function endingList() {
+    const all = Object.values(script.endings);
+    const got = all.filter((e) => progress.endings.includes(e.id)).length;
+    const rows = all.map((e, i) => (progress.endings.includes(e.id)
+      ? `<div class="end-row got"><b>${i + 1}. ${esc(e.name)}</b></div>`
+      : `<div class="end-row"><b>${i + 1}. ？？？</b><small>ヒント：${esc(e.hint)}</small></div>`)).join('');
+    const c = card(`
+      <div class="mode-name">エンディング ${got} / ${all.length}</div>
+      ${got === all.length && all.length ? '<div class="end-complete">★ COMPLETE ★</div>' : ''}
+      <div class="story-list">${rows || '<p>エンディングがありません。</p>'}</div>
+      <div class="actions"><button class="btn ghost" data-act="back">もどる</button></div>`);
+    c.onclick = (e) => { if (e.target.closest('button')) select(); };
+  }
+
+  // エンディングに着いた：名前を出して記録する。最後の 1 つなら COMPLETE
+  function endingCard(id) {
+    const e = script.endings[id];
+    const isNew = !progress.endings.includes(id);
+    if (isNew) { progress.endings.push(id); write(S.progress, progress); }
+    const total = Object.keys(script.endings).length;
+    const got = progress.endings.filter((x) => script.endings[x]).length;
+    return new Promise((resolve) => {
+      const c = card(`
+        <div class="mode-name">ENDING ${isNew ? '<span class="end-new">NEW</span>' : ''}</div>
+        <div class="end-title">${esc(e.name)}</div>
+        <div class="story-cond">${got} / ${total}</div>
+        ${isNew && got === total ? '<div class="end-complete">★ 全エンディング COMPLETE ★</div>' : ''}
+        <div class="actions"><button class="btn">つづける</button></div>`);
+      c.onclick = (ev) => { if (ev.target.closest('button')) { screen.hidden = true; resolve(); } };
+    });
   }
 
   // 台本のテキストを貼り付けて読み込む（保存される。空にして読み込むと元の台本へ戻る）
@@ -75,7 +111,7 @@ export function createStoryFlow(ctx) {
       if (act === 'ok') {
         const text = c.querySelector('textarea').value.trim();
         write(S.script, text || null);
-        progress = { cleared: [], flags: {}, snap: {} };
+        progress = { cleared: [], flags: {}, snap: {}, endings: [] };
         write(S.progress, progress);
         select();
       }
@@ -133,6 +169,7 @@ export function createStoryFlow(ctx) {
     const runner = createRunner(chapter, progress.flags);
     const finish = (cleared) => {
       if (cleared && !progress.cleared.includes(chapter.no)) progress.cleared.push(chapter.no);
+      if (cleared) progress.snap[chapter.no + 1] = { ...progress.flags }; // 次の章は、いまのフラグから始まる（前の章をやり直した結果が引き継がれる）
       write(S.progress, progress);
       ui.destroy();
       select();
@@ -151,6 +188,7 @@ export function createStoryFlow(ctx) {
       else if (cmd.op === 'wait') await ui.wait(cmd.sec);
       else if (cmd.op === 'bgm') ctx.bgm(cmd.name);
       else if (cmd.op === 'se') ctx.playSe(cmd.name);
+      else if (cmd.op === 'ending') await endingCard(cmd.id);
       else if (cmd.op === 'choice') runner.choose(await ui.choose(cmd.options));
       else if (cmd.op === 'match') await runMatch(cmd, runner, ui);
     }

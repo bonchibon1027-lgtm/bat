@@ -23,7 +23,7 @@ export function parseCond(text) {
 }
 
 export function parseScript(text) {
-  const out = { characters: {}, expressions: [...STORY.expressions], bgDefs: {}, chapters: [], errors: [] };
+  const out = { characters: {}, expressions: [...STORY.expressions], bgDefs: {}, endings: {}, chapters: [], errors: [] };
   let ch = null;
   let choice = null;     // 選択肢を集めている最中
   const err = (line, msg) => out.errors.push({ line, msg });
@@ -48,6 +48,12 @@ export function parseScript(text) {
       };
       return undefined;
     }
+    if (head === 'エンディング') {
+      const f = kv(rest);
+      if (!f.id) return err(no, 'エンディングに id がありません');
+      out.endings[f.id] = { id: f.id, name: f['名前'] ?? f.id, hint: f['ヒント'] ?? '' };
+      return undefined;
+    }
     if (head === '背景定義') {
       const [name, ...more] = split(rest);
       out.bgDefs[name] = kv(more.join('|'))['説明'] ?? '';
@@ -58,6 +64,7 @@ export function parseScript(text) {
       else err(no, '章（## 章 1：…）の前に会話は書けません');
       return undefined;
     }
+    if (head === 'エンディング到達') return add({ op: 'ending', id: rest, line: no });
     if (head === '章おわり') return add({ op: 'end', line: no });
     if (head === '暗転' || head === '明転') return add({ op: head === '暗転' ? 'fadeOut' : 'fadeIn', line: no });
     if (head === '背景') return add({ op: 'bg', name: rest, line: no });
@@ -137,6 +144,7 @@ export function parseScript(text) {
   // ラベルの存在を、章ごとに確かめる
   out.chapters.forEach((c) => {
     c.cmds.forEach((cmd) => {
+      if (cmd.op === 'ending' && !out.endings[cmd.id]) err(cmd.line, `エンディングが定義されていません：${cmd.id}`);
       const labels = [cmd.label, cmd.win, cmd.lose, ...(cmd.options ?? []).map((o) => o.label)].filter(Boolean);
       labels.forEach((l) => { if (!(l in c.labels)) err(cmd.line, `ラベルが見つかりません：${l}（章 ${c.no}）`); });
     });
