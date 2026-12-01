@@ -48,7 +48,8 @@ export function createSoundscape(audio) {
       audio.startAmbience(A.ambience.byStage[stage], A.ambience.vol[stage]);
       if (A.bgm.file) audio.startBgm(A.bgm.file, A.bgm.vol);
     },
-    leave() { audio.stopAmbience(); audio.stopBgm(); },
+    // 試合・画面を終える：環境音・BGM を止め、残っている歓声や声（演出の音・拍手）も止める
+    leave() { audio.stopAmbience(); audio.stopBgm(); audio.cut('show'); audio.cut('end'); },
     // ホームランの間だけ BGM を下げる（歓声と打球音を聞かせる）
     duckBgm() {
       audio.bgmLevel(A.bgm.duckMult, A.bgm.duckSec);

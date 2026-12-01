@@ -13,7 +13,7 @@ const missingBg = new Set();
 const sleep = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
 
 // 会話の画面を作る。callbacks: { onTitle } 。返す値のメソッドは、すべて「終わったら解決する Promise」
-export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
+export function createStoryUi(root, characters, bgDefs, { onTitle, sfx } = {}) {
   root.innerHTML = '';
   const box = el('div', 'story', root);
   const plain = el('div', 'story-bg', box);
@@ -60,7 +60,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
     logEl.scrollTop = logEl.scrollHeight;
   });
   btn('Title', () => { alive = false; if (lineDone) lineDone(); onTitle?.(); });
-  box.addEventListener('pointerdown', () => { if (lineDone) lineDone(); });
+  box.addEventListener('pointerdown', () => { if (lineDone) { sfx?.beep(); lineDone(); } }); // タップで送る「ピ」
 
   const displayName = (id) => (id ? characters[id]?.name ?? id : '');
 
@@ -140,8 +140,11 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
         const finishTyping = () => { clearInterval(typing); textEl.textContent = text; finished = true; more.hidden = false; };
         lineDone = () => { if (!finished) { finishTyping(); return; } lineDone = null; resolve(); };
         typing = setInterval(() => {
+          const before = shown;
           shown += Math.max(1, Math.round(STORY.textCps / 20));
           textEl.textContent = text.slice(0, shown);
+          // 文字が出る「ピコ」（空白と改行だけが出たときは鳴らさない。スキップ中も鳴らさない）
+          if (!skip && /\S/.test(text.slice(before, shown))) sfx?.blip(who);
           if (shown >= text.length) finishTyping();
         }, 50);
         // オート・スキップ：文字が出きってから少し待って進む

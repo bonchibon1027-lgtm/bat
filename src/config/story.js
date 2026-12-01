@@ -27,6 +27,11 @@ export const STORY = {
       幸せ: { file: 'warm', vol: 0.30 }, 試合: { file: null, vol: null },
     },
   },
+  // 会話の効果音（合成）：文字が出るピコピコ音と、タップで送るときのピ。話す人ごとに音の高さが変わる
+  sfx: {
+    blipType: 'square', blipVol: 0.03, blipSec: 0.035, blipBase: 560, blipStep: 55, blipVariants: 6, narrationFreq: 380,
+    tapType: 'sine', tapFreq: 980, tapVol: 0.09, tapSec: 0.07,
+  },
   // 会話画面
   textCps: 36,        // 1 秒あたりの表示文字数
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）

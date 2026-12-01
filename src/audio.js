@@ -175,6 +175,8 @@ export function createAudio() {
     cut(group, fade) { if (ctx) cut(group, fade); },
     liveCount: (group) => [...live].filter((i) => !group || i.group === group).length,
     has: (name) => Boolean(buffers[name]),
+    // 合成の短い音（会話の文字送り・タップなど）。type: 'sine' | 'square' …
+    tone(type, freq, gainValue, sec) { if (ensure()) osc(type, freq, gainValue, sec); },
     startAmbience(name, g) { if (!ensure()) return false; channels(); return ambCh.start(name, g); },
     stopAmbience() { if (ctx) { channels(); ambCh.stop(); } },
     startBgm(name, g) { if (!ensure()) return false; channels(); return bgmCh.start(name, g); },

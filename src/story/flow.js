@@ -190,7 +190,7 @@ export function createStoryFlow(ctx) {
 
   async function play(chapter) {
     screen.hidden = true;
-    const ui = createStoryUi(stageBox, script.characters, script.bgDefs, { onTitle: () => { close(); ctx.showTitle(); } });
+    const ui = createStoryUi(stageBox, script.characters, script.bgDefs, { onTitle: () => { close(); ctx.showTitle(); }, sfx: ctx.bgm });
     // 章をやり直すときは、その章を始める前のフラグにもどす（好感度などが二重に増えないように）
     progress.snap = progress.snap ?? {};
     if (progress.snap[chapter.no]) progress.flags = { ...progress.snap[chapter.no] };

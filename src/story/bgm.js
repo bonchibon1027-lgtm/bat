@@ -20,8 +20,17 @@ export function createStoryBgm(audio, url) {
       scheduleHit();
     }, (a + Math.random() * (b - a)) * CONFIG.time.msPerSec);
   };
+  const hash = (id) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   return {
     preload,
+    // 文字が出る「ピコ」。話す人（id）ごとに高さが違う。地の文（null）は低め
+    blip(who) {
+      const f = STORY.sfx;
+      const freq = who ? f.blipBase + (hash(who) % f.blipVariants) * f.blipStep : f.narrationFreq;
+      audio.tone(f.blipType, freq, f.blipVol, f.blipSec);
+    },
+    // タップで次へ送るときの「ピ」
+    beep() { const f = STORY.sfx; audio.tone(f.tapType, f.tapFreq, f.tapVol, f.tapSec); },
     // 会話の背景に合わせた環境音（舞台の名前のとき）。バッセンでは打球音（カキーン）を小さく繰り返す
     setAmbient(bgName) {
       stopHits();
