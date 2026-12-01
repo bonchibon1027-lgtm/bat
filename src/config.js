@@ -1,4 +1,6 @@
-// すべての定数はこのファイルに置く（CLAUDE.md の規則）
+// すべての定数はこのファイル（と src/config/ の分割ファイル）に置く（CLAUDE.md の規則）
+import { VARIETY } from './config/variety.js';
+
 export const CONFIG = {
   defaultMode: 'normal',
   time: { msPerSec: 1000, maxFrameSec: 0.05 },
@@ -39,12 +41,14 @@ export const CONFIG = {
     // カメラの距離と下向きの角度を決める。height = カメラの高さ、lookAhead = 注視点までの距離
     frame: { height: 1.6, zoneWidth: 0.9, zoneBottom: 0.3, lookAhead: 20 },
   },
-  pitchTypes: { straight: { offset: [0, 0], k: 1 }, curve: { offset: [0.9, 0.9], k: 2 }, fork: { offset: [0, 1.2], k: 3 } },
+  pitchTypes: { straight: { offset: [0, 0], k: 1 }, curve: { offset: [0.9, 0.9], k: 2 }, fork: { offset: [0, 1.2], k: 3 }, wiggle: { offset: [0, 0], k: 1 } },
+  variety: VARIETY,
   storageKeyPrefix: 'sukattobat.highscore.',
   modes: {
     easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.10, 1.05, 1.00, 0.90, 0.80], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
     normal:  { label: 'ふつう',     pitches: 10, flightTimeByLevel: [1.00, 0.90, 0.80, 0.70, 0.60], judgeScale: 1.0, breakingFrom: 5, breakingRate: 0.5 },
     hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [0.85, 0.75, 0.65, 0.55, 0.50], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
+    variety: { label: 'バラエティ', wide: true, pitches: 12, flightTimeByLevel: [1.0, 0.95, 0.9, 0.85, 0.8], judgeScale: 1.0, breakingFrom: null, breakingRate: 0, variety: true },
     endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.00, flightStep: 0.02, flightMin: 0.50, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
   },
   // 共通のライトと投手・マウンド・プレート

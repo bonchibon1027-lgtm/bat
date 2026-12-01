@@ -181,3 +181,24 @@ html, body {
 /* 打球を追ってカメラが動く間は、3×3 の窓を消す */
 .win { transition: opacity 0.2s; }
 .win.away { opacity: 0; pointer-events: none; }
+
+/* ---- バラエティモード ---- */
+.btn.mode.wide { grid-column: 1 / -1; background: linear-gradient(90deg, #FF7043, #FFD54A); }
+.cause { color: #FF7043; font-weight: 800; margin: 4px 0; }
+.bubble {
+  position: absolute; transform: translate(-50%, -100%); min-width: 44px; padding: 4px 14px;
+  border-radius: 18px; text-align: center; font-size: 34px; font-weight: 900; line-height: 1.1;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); pointer-events: none; animation: bubble-in 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -8px;
+  border: 8px solid transparent; border-top-color: var(--tail, #FFFFFF); border-bottom: 0;
+}
+@keyframes bubble-in { 0% { transform: translate(-50%, -80%) scale(0.3); opacity: 0; } 100% { transform: translate(-50%, -100%) scale(1); opacity: 1; } }
+.mash { position: absolute; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; }
+.mash-text { font-size: 64px; font-weight: 900; color: #FFD54A; text-shadow: 0 3px 0 #B71C1C, 0 4px 14px rgba(0, 0, 0, 0.6); }
+.mash-count { font-size: 24px; font-weight: 800; margin: 4px 0; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.mash-bar { width: min(70vw, 320px); height: 14px; margin: 0 auto; background: rgba(0, 0, 0, 0.45); border-radius: 8px; overflow: hidden; }
+.mash-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #FF7043, #FFD54A); }
+.mash.tap .mash-text { animation: mash-tap 0.12s ease-out; }
+@keyframes mash-tap { 0% { transform: scale(1.25) rotate(-3deg); } 100% { transform: scale(1); } }

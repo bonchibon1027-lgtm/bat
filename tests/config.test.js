@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { CONFIG } from '../src/config.js';
 
 describe('config', () => {
-  it('has the four modes', () => {
-    expect(Object.keys(CONFIG.modes)).toEqual(['easy', 'normal', 'hard', 'endless']);
+  it('has the five modes', () => {
+    expect(Object.keys(CONFIG.modes)).toEqual(['easy', 'normal', 'hard', 'variety', 'endless']);
   });
 
   it('has 5 flight-time levels for each 10-pitch mode', () => {

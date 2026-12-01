@@ -1,6 +1,7 @@
 // 3×3 窓・星・アイコン・輪・プレイ中の HUD（DOM）と画面の切り替え
 import { CONFIG } from './config.js';
 import { showTitle, showResult } from './screens.js';
+import { createVarietyHud } from './varietyHud.js';
 
 const W = CONFIG.window;
 const H = CONFIG.hud;
@@ -60,6 +61,7 @@ export function createHud(root, { debug = false } = {}) {
   const nextHint = el('div', 'next-hint', play);
   nextHint.textContent = 'タップで次へ ▶';
 
+  const vhud = createVarietyHud(play);
   const banner = el('div', 'banner', root);
   banner.hidden = true;
   const flashEl = el('div', 'flash-screen', root);
@@ -144,7 +146,8 @@ export function createHud(root, { debug = false } = {}) {
       const flash = Math.abs(v.t - v.T) < CONFIG.timing.flashSec;
       ring.classList.toggle('flash', flash);
     }
-    icon.style.background = H.iconColor;
+    icon.style.background = CONFIG.variety.kinds[v.kind]?.icon ?? H.iconColor;
+    vhud.render(v, extra.bubble);
     icon.style.transform = 'translate(-50%, -50%)';
     ring.style.transform = 'translate(-50%, -50%)';
 
@@ -160,7 +163,7 @@ export function createHud(root, { debug = false } = {}) {
     combo.textContent = v.combo > 0 ? `×${mult.toFixed(1)}` : '';
     speed.textContent = v.speedKmh ? `${v.speedKmh} km/h` : '';
 
-    nextHint.hidden = !(v.state === 'HIT' && v.phaseEl >= CONFIG.timing.skipMinSec);
+    nextHint.hidden = !(v.state === 'HIT' && v.phaseEl >= CONFIG.timing.skipMinSec) || Boolean(v.mash);
 
     // 結果の文字（最初の 0.9 秒だけ）
     const lr = v.lastResult;
@@ -168,17 +171,17 @@ export function createHud(root, { debug = false } = {}) {
     win.classList.toggle('away', v.state === 'HIT' && Boolean(lr) && HIT_RANKS.includes(lr.rank));
     if (lr && lr.at !== seenAt) { seenAt = lr.at; onNewResult(v, lr); }
     if (!lr) seenAt = null;
-    rText.hidden = !(lr && v.resultTextVisible);
+    rText.hidden = !(lr && v.resultTextVisible) || Boolean(v.mash); // 連打中は「連打！」の大きな文字だけ
     if (rText.hidden) { rHint.hidden = true; rPts.hidden = true; } // 結果の文字と一緒に消す
     if (!rText.hidden) {
-      const def = H.resultText[lr.rank];
+      const def = CONFIG.variety.outcomeText[lr.outcome] ?? H.resultText[lr.rank];
       rText.textContent = def.text;
       rText.style.color = def.color;
       const hint = lr.dt == null ? '' : hintFor(lr.dt);
       rHint.textContent = hint;
       rHint.hidden = !hint;
-      rPts.textContent = lr.points > 0 ? `+${lr.points}` : '';
-      rPts.hidden = lr.points <= 0;
+      rPts.textContent = lr.points !== 0 ? `${lr.points > 0 ? '+' : ''}${lr.points}` : '';
+      rPts.hidden = lr.points === 0;
     }
 
     if (debug) {

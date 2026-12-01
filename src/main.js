@@ -21,6 +21,7 @@ const T = CONFIG.time;
 const now = () => performance.now() / T.msPerSec;
 const params = new URLSearchParams(location.search);
 const debug = params.get('debug') === '1';
+const BUBBLE = CONFIG.variety.bubble.pos;
 const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
 const assetUrl = (key, file) => window.__ASSETS__?.[key] ?? `${import.meta.env.BASE_URL}${file}`;
 const audioUrl = (name) => window.__ASSETS__?.audio?.[name] ?? `${import.meta.env.BASE_URL}${CONFIG.audio.dir}${name}.mp3`;
@@ -87,10 +88,17 @@ function onResult(r) {
   contact = { at: r.at + delay, r, delay, combo: game ? game.view().combo : 0 };
 }
 
-function onContact(c) {
-  audio.result(c.r.rank);
+function onContact(c, held = null) {
+  if (!held && c.r.outcome !== 'boom') audio.result(c.r.rank); // 連打のあとの打球は、打った音を鳴らし直さない
   sound.onContact(c.r, c.combo);
-  director.contact(c, curPitch);
+  director.contact(c, curPitch, held);
+}
+
+// 激重ボーリングの連打が決着：成功なら打球が飛ぶ、失敗なら落ちる
+function onMash(r) {
+  sound.onMash(r);
+  if (r.outcome === 'dud') { director.drop(); return; }
+  onContact({ at: r.at, r, delay: 0, combo: game ? game.view().combo : 0 }, director.held());
 }
 
 function onEnd(s) {
@@ -115,15 +123,17 @@ function startGame(modeKey) {
   stages.set(stage);
   sound.enterStage(stage);
   stages.react('score', { score: 0, text: 'PLAY BALL' }, now());
-  const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey });
+  const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey, forceKind: params.get('kind') });
   g.on('pitch', (p) => {
     curPitch = p;
-    ball.showPitch(ballPos(p, 0, quad));
+    ball.showPitch(ballPos(p, 0, quad), p.kind);
     audio.whoosh();
     sound.onPitch(p);
     sc.snapToBase(); // 窓の位置と 3D の着地点が合うよう、カメラを基準へそろえる
   });
   g.on('result', onResult);
+  g.on('mash', onMash);
+  g.on('tap', (n) => sound.tap(n));
   g.on('end', onEnd);
   game = g;
   hud.showScreen('play');
@@ -136,6 +146,13 @@ function poseProgress(v) {
   if (v.state === 'WINDUP') return v.phaseEl / CONFIG.timing.windupSec;
   if (v.state === 'PITCH') return v.t / pitcher.releaseSec;
   return 0;
+}
+
+// 吹き出しの位置：打者の頭の上。画面の外に出ないよう端で止める
+function bubblePos() {
+  const p = sc.toScreen({ x: BUBBLE[0], y: BUBBLE[1], z: BUBBLE[2] });
+  const m = CONFIG.variety.bubble.margin;
+  return { x: Math.min(window.innerWidth - m, Math.max(m, p.x)), y: Math.max(m * 2, p.y) };
 }
 
 let last = now();
@@ -165,7 +182,7 @@ function frame() {
       if (t < contact.at) ball.setPos(ballPos(curPitch, Math.min(curPitch.T, contact.r.t + (t - contact.r.at)), quad));
       else { onContact(contact); contact = null; }
     }
-    hud.render(v, { fps });
+    hud.render(v, { fps, bubble: bubblePos() });
     sound.update(v);
   } else {
     pitcher.pose('SET', 0, dt);

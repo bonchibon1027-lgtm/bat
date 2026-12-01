@@ -20,8 +20,8 @@ export function launchParams(rank, dt, dy) {
 }
 
 // 打球を作る。start は接触時の球の位置 {x, y, z}
-export function createFlight(rank, dt, dy, start) {
-  const { v, theta, phi } = launchParams(rank, dt, dy);
+export function createFlight(rank, dt, dy, start, override = null) {
+  const { v, theta, phi } = override ?? launchParams(rank, dt, dy);
   const th = theta * RAD;
   const ph = phi * RAD;
   const p = { ...start };

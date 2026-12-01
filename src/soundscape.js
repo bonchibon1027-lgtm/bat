@@ -61,6 +61,11 @@ export function createSoundscape(audio) {
       clearTimeout(duckTimer);
       audio.bgmLevel(1, A.bgm.fadeInSec);
     },
+    // 爆弾の爆発：花火の音を低く
+    boom() { audio.play(pick(FIREWORK_NAMES), CONFIG.variety.boom.vol, CONFIG.variety.boom.rate, 0, 'show'); crowd('miss', 0.4); },
+    // 連打の 1 回ごと（回数が増えるほど少し高く）と、決着
+    tap(n) { audio.play('click', V.click, 1 + n * 0.04); },
+    onMash(r) { if (r.outcome === 'dud') crowd('miss', 0.2); },
     click() { audio.play('click', V.click); },
     firework() { audio.play(pick(FIREWORK_NAMES), V.firework * profile.firework, around(1, 0.12), 0, 'show'); },
 
@@ -86,6 +91,9 @@ export function createSoundscape(audio) {
         mitt(wait);
         crowd('miss', wait + 0.3);
         strikeCall(wait + 0.45);
+      } else if (r.outcome === 'nice') {
+        mitt(A.mittLateSec);
+        audio.play('just', V.just, 1.2, 0.2, 'show');
       } else if (r.rank === 'LOOKED') {
         mitt(A.mittLateSec); // 星をつかんだまま見逃したときだけ、ここで鳴る
         crowd('miss', 0.25);
@@ -95,6 +103,8 @@ export function createSoundscape(audio) {
 
     // バットが球に届いた瞬間（combo: 今の連続数）
     onContact(r, combo) {
+      if (r.outcome === 'penalty') { crowd('miss', 0.2); return; }
+      if (r.outcome && r.outcome !== 'score') return; // 爆発・連打待ちは歓声なし
       if (r.rank === 'S') {
         crowd('S', 0.3);
         if (profile.announcer && A.homeRunVoice) audio.play(A.homeRunVoice, V.homeRunVoice, 1, A.homeRunVoiceDelay, 'show');

@@ -28,7 +28,7 @@ export function showTitle(root, { highscores = {}, onPick }) {
       <img class="logo" src="${logoSrc()}" alt="スカッとバット">
       <div class="modes">
         ${MODE_KEYS.map((k) => `
-          <button class="btn mode" data-mode="${k}">
+          <button class="btn mode${CONFIG.modes[k].wide ? ' wide' : ''}" data-mode="${k}">
             <span class="label">${CONFIG.modes[k].label}</span>
             <small>ハイスコア ${highscores[k] ?? 0}</small>
           </button>`).join('')}
@@ -55,6 +55,7 @@ export function showResult(root, d) {
     <div class="card">
       <div class="mode-name">${m.label}</div>
       ${rankLine}
+      ${d.cause ? `<div class="cause">${CONFIG.variety.causes[d.cause] ?? ''}</div>` : ''}
       <div class="total">${d.score} 点</div>
       <ul class="stats">
         <li>ホームラン <b>${d.homeRuns}</b></li>

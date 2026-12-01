@@ -7,6 +7,8 @@ import { createFx } from './fx.js';
 
 const HR = CONFIG.homeRun;
 const IM = CONFIG.impact;
+const VB = CONFIG.variety.boom;
+const VH = CONFIG.variety.heavy;
 const HIT_RANKS = ['S', 'A', 'B', 'C', 'FOUL'];
 const FIREWORK_COLORS = ['#FFD54A', '#FF5252', '#40C4FF', '#69F0AE', '#FFFFFF', '#E040FB'];
 
@@ -21,6 +23,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
   let flightRank = null;
   let trailColor = null;
   let cinemaOn = false;
+  let heldAt = null;   // 激重ボーリングを打った位置（連打の間、球はここに止まる）
 
   function endCinema() {
     if (!cinemaOn) return;
@@ -33,6 +36,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     bursts = [];
     flightRank = null;
     trailColor = null;
+    heldAt = null;
     endCinema();
     fx.clear();
     sparks.clear();
@@ -60,11 +64,33 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     }
   }
 
-  // バットが球に届いた瞬間。c = { r, delay }、pitch = 今の球
-  function contact(c, pitch) {
+  // 爆弾を打った：爆発して球は消える
+  function explode(at) {
+    sparks.burst(at, VB.color, VB.sparks);
+    fx.burst(at, VB.color);
+    sc.shake(VB.shakeAmp, VB.shakeSec);
+    hud.banner(CONFIG.variety.boomBanner);
+    hud.flash();
+    ball.hide();
+    sound.boom();
+  }
+
+  // 激重ボーリングを打った：重い手応えでその場に止まる（連打で飛ばす）
+  function heavy(at, when) {
+    heldAt = at;
+    sparks.burst(at, '#B0BEC5', 14);
+    sc.shake(VH.shakeAmp, VH.shakeSec);
+    batter.hitStop(when, VH.hitStop);
+    stopUntil = when + VH.hitStop;
+  }
+
+  // バットが球に届いた瞬間。c = { r, delay }、pitch = 今の球、held = 連打のあと飛ばすときの位置
+  function contact(c, pitch, held = null) {
     const { r, delay } = c;
-    if (pitch && HIT_RANKS.includes(r.rank)) {
-      const at = ballPos(pitch, Math.min(pitch.T, r.t + delay), getQuad());
+    const at = held ?? (pitch ? ballPos(pitch, Math.min(pitch.T, r.t + delay), getQuad()) : null);
+    if (at && r.outcome === 'boom') { explode(at); return; }
+    if (at && r.outcome === 'mash') { heavy(at, r.at + delay); return; }
+    if (at && HIT_RANKS.includes(r.rank)) {
       ball.launch(r.rank, r.dt, r.dy, at);
       flightRank = r.rank;
       const im = IM[r.rank];
@@ -77,7 +103,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
       }
       if (im.crowd > 0) stages.react('hit', { level: im.crowd }, r.at + delay);
     }
-    if (r.rank === 'S') homeRun({ at: r.at + delay });
+    if (r.rank === 'S' && r.outcome === 'score') homeRun({ at: r.at + delay });
   }
 
   // 球が飛んでいる間、球場だけ外野から追う（球が遠くまで来たら動き出し、カメラを通り過ぎたら戻す）
@@ -125,5 +151,5 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     bursts = [];
   }
 
-  return { reset, contact, update, homeRun, skip, stopLeft: (t) => stopUntil - t };
+  return { reset, contact, held: () => heldAt, drop() { if (heldAt) ball.drop(heldAt); },  update, homeRun, skip, stopLeft: (t) => stopUntil - t };
 }

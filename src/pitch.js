@@ -1,5 +1,6 @@
 // 投球の生成と軌道（純粋関数。DOM と three は使わない）
 import { CONFIG } from './config.js';
+import { pickKind } from './rules.js';
 
 const W = CONFIG.window;
 const F = CONFIG.field;
@@ -36,7 +37,8 @@ function pickType(index, m, rng) {
 }
 
 // mode は CONFIG.modes のキー（'easy' など）
-export function createPitch(index, prevCell, rng, mode) {
+// forceKind：確認用に球の種類を決め打ちする（バラエティモードのみ）
+export function createPitch(index, prevCell, rng, mode, forceKind = null) {
   const m = CONFIG.modes[mode];
   const cell = pickCell(prevCell, rng);
   const jitter = CONFIG.targetJitter;
@@ -44,14 +46,18 @@ export function createPitch(index, prevCell, rng, mode) {
     x: (2 * cell.col + 1) / 2 + (rng() * 2 - 1) * jitter,
     y: (2 * cell.row + 1) / 2 + (rng() * 2 - 1) * jitter,
   };
-  const T = flightTime(index, m);
+  // バラエティモード：球の種類（最初の数球は普通の球）。ほかのモードは乱数を増やさない
+  const kind = forceKind && m.variety ? forceKind : m.variety && index > CONFIG.variety.firstPlain ? pickKind(rng()) : 'ball';
+  const kc = CONFIG.variety.kinds[kind];
+  const T = flightTime(index, m) * (kc.tScale ?? 1);
   const sd = CONFIG.speedDisplay;
   return {
     index,
     cell,
     target,
     T,
-    type: pickType(index, m, rng),
+    kind,
+    type: kc.type ?? pickType(index, m, rng),
     speedKmh: Math.round(sd.base + (sd.refFlight - T) * sd.perSec),
   };
 }
@@ -61,8 +67,10 @@ export function iconPos(pitch, t) {
   const type = CONFIG.pitchTypes[pitch.type];
   const s = clamp(t / pitch.T, 0, 1);
   const f = 1 - Math.pow(s, type.k);
+  // くねくね：横に揺れながら、近づくほど揺れが小さくなる
+  const sway = pitch.type === 'wiggle' ? CONFIG.variety.wiggle.amp * (1 - s) * Math.sin(2 * Math.PI * CONFIG.variety.wiggle.freq * t) : 0;
   return {
-    x: pitch.target.x + type.offset[0] * f,
+    x: pitch.target.x + type.offset[0] * f + sway,
     y: pitch.target.y + type.offset[1] * f,
   };
 }

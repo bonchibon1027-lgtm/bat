@@ -8,7 +8,9 @@ export function bindInput(element, hud, getGame, onSkip) {
   // 打球のあとの待ちを、画面のどこかをタップして飛ばす（捕捉フェーズで、星をつかむ処理より先に）
   document.addEventListener('pointerdown', (e) => {
     const g = getGame();
-    if (g && g.skip(sec(e)) && onSkip) onSkip();
+    if (!g) return;
+    g.tap(sec(e)); // 連打待ちのときだけ数える
+    if (g.skip(sec(e)) && onSkip) onSkip();
   }, true);
   element.addEventListener('pointerdown', (e) => {
     const g = getGame();

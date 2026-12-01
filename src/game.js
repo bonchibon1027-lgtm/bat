@@ -1,6 +1,7 @@
 // ゲームのステートマシン（DOM・three・時計を使わない。時刻は引数で受け取る）
 import { CONFIG } from './config.js';
-import { judge, scoreFor, endRank } from './judge.js';
+import { judge, endRank } from './judge.js';
+import { resolve, resolveMash } from './rules.js';
 import { createPitch, iconPos, ringRadius } from './pitch.js';
 
 export const STATES = {
@@ -9,7 +10,7 @@ export const STATES = {
 const T = CONFIG.timing;
 const HOME = CONFIG.star.home;
 const GRAB_STATES = [STATES.SET, STATES.WINDUP, STATES.PITCH];
-const NO_HIT_RANKS = ['MISS', 'LOOKED', 'C']; // エンドレスで「ミス」に数える判定
+const MASH = CONFIG.variety.mash;
 
 const clampPt = (p) => ({
   x: Math.min(CONFIG.star.clampMax, Math.max(CONFIG.star.clampMin, p.x)),
@@ -17,15 +18,15 @@ const clampPt = (p) => ({
 });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createGame({ rng, mode = CONFIG.defaultMode }) {
+export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null }) {
   const m = CONFIG.modes[mode];
-  const listeners = { pitch: [], result: [], end: [] };
+  const listeners = { pitch: [], result: [], mash: [], tap: [], end: [] };
   const g = {
     state: STATES.TITLE, phaseStart: 0, now: 0,
     index: 0, prevCell: null, pitch: null, releaseAt: 0,
     star: { ...HOME }, held: false,
     score: 0, combo: 0, maxCombo: 0, homeRuns: 0, misses: 0,
-    lastResult: null,
+    lastResult: null, mash: null, over: false, cause: null,
   };
 
   const emit = (name, payload) => listeners[name].forEach((fn) => fn(payload));
@@ -33,7 +34,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
 
   function startSet(at) {
     g.index += 1;
-    g.pitch = createPitch(g.index, g.prevCell, rng, mode);
+    g.pitch = createPitch(g.index, g.prevCell, rng, mode, forceKind);
     g.prevCell = g.pitch.cell;
     g.star = { ...HOME };
     g.held = false;
@@ -41,22 +42,41 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
   }
 
   function isOver() {
+    if (g.over) return true;
     if (m.pitches == null) return g.misses >= m.maxMisses;
     return g.index >= m.pitches;
   }
 
+  // 結果を得点・コンボ・ミス・ゲームオーバーに反映する
+  function apply(res, rank) {
+    g.score = Math.max(0, g.score + res.points);
+    g.combo = res.nextCombo;
+    g.maxCombo = Math.max(g.maxCombo, g.combo);
+    if (res.outcome === 'score' && rank === 'S') g.homeRuns += 1;
+    if (res.miss) g.misses += 1;
+    if (res.gameOver) { g.over = true; g.cause = g.pitch.kind; }
+  }
+
   function settle(rank, info, at) {
-    const { points, nextCombo } = scoreFor(rank, g.combo);
-    g.score += points;
-    g.combo = nextCombo;
-    g.maxCombo = Math.max(g.maxCombo, nextCombo);
-    if (rank === 'S') g.homeRuns += 1;
-    if (NO_HIT_RANKS.includes(rank)) g.misses += 1;
-    g.lastResult = { rank, points, index: g.index, at, ...info };
+    const res = resolve(g.pitch.kind, rank, g.combo);
+    apply(res, rank);
+    g.lastResult = { rank, outcome: res.outcome, points: res.points, index: g.index, at, ...info };
+    if (res.pending) g.mash = { count: 0, until: at + MASH.sec, rank, info };
     g.held = false;
     g.star = { ...HOME };
     enter(STATES.HIT, at);
     emit('result', g.lastResult);
+  }
+
+  // 連打の決着：打球が飛ぶか（成功）、不発か（時間切れ）。ここから結果表示と間が始まる
+  function settleMash(success, at) {
+    const m = g.mash;
+    g.mash = null;
+    const res = resolveMash(m.rank, g.combo, success);
+    apply(res, m.rank);
+    g.lastResult = { rank: m.rank, outcome: res.outcome, points: res.points, index: g.index, at, ...m.info };
+    enter(STATES.HIT, at);
+    emit('mash', g.lastResult);
   }
 
   // 判定・打球を終えて、次の球（または終了）へ
@@ -87,6 +107,11 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
         if (now < deadline) return;
         settle('LOOKED', { dt: null, d: null, dy: null, t: deadline - g.releaseAt, sx: null, sy: null }, deadline);
       } else if (g.state === STATES.HIT) {
+        if (g.mash) {
+          if (now < g.mash.until) return;
+          settleMash(false, g.mash.until);
+          continue;
+        }
         const hitSec = T.resultSec + T.restSec; // 判定・打球の後に間を取ってから次の球へ
         if (el < hitSec) return;
         finishHit(g.phaseStart + hitSec);
@@ -99,7 +124,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
   function summary() {
     return {
       mode, score: g.score, pitches: g.index, homeRuns: g.homeRuns,
-      maxCombo: g.maxCombo, misses: g.misses,
+      maxCombo: g.maxCombo, misses: g.misses, cause: g.cause,
       rank: m.pitches == null ? null : endRank(g.score),
     };
   }
@@ -113,7 +138,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
     start(now) {
       Object.assign(g, {
         index: 0, prevCell: null, score: 0, combo: 0, maxCombo: 0,
-        homeRuns: 0, misses: 0, lastResult: null,
+        homeRuns: 0, misses: 0, lastResult: null, mash: null, over: false, cause: null,
       });
       startSet(now);
       advance(now);
@@ -126,9 +151,18 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
     // 打球のあとの待ちを飛ばして次へ進む（判定から skipMinSec 経っていれば）。進んだら true
     skip(now) {
       advance(now);
-      if (g.state !== STATES.HIT || now - g.phaseStart < T.skipMinSec) return false;
+      if (g.state !== STATES.HIT || g.mash || now - g.phaseStart < T.skipMinSec) return false;
       finishHit(now);
       return true;
+    },
+
+    // 画面のタップ：連打待ちのとき回数を数える（必要回数に届いたらその時刻で決着）
+    tap(now) {
+      advance(now);
+      if (!g.mash) return;
+      g.mash.count += 1;
+      emit('tap', g.mash.count);
+      if (g.mash.count >= MASH.need) settleMash(true, now);
     },
 
     // pointerdown：星の中心から grabRadius 以内ならホールド開始
@@ -179,6 +213,8 @@ export function createGame({ rng, mode = CONFIG.defaultMode }) {
         maxCombo: g.maxCombo,
         homeRuns: g.homeRuns,
         speedKmh: g.pitch?.speedKmh ?? null,
+        kind: g.pitch?.kind ?? 'ball',
+        mash: g.mash ? { count: g.mash.count, need: MASH.need, left: g.mash.until - g.now } : null,
         star: { ...g.star, held: g.held },
         T: g.pitch?.T ?? null,
         t: pitching ? t : null,
