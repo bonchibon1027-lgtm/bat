@@ -239,5 +239,6 @@ export function createBatter(scene) {
     },
     contactSec: CONTACT_SEC,
     group: h.root,
+    head: h.head,
   };
 }

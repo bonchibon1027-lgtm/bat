@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parseScript, parseCond } from '../src/story/parser.js';
+import { createRunner, checkCond } from '../src/story/engine.js';
+
+const sample = readFileSync(new URL('../docs/story-sample.md', import.meta.url), 'utf8');
+
+describe('story parser', () => {
+  const s = parseScript(sample);
+  it('reads the sample without errors', () => {
+    expect(s.errors).toEqual([]);
+    expect(Object.keys(s.characters)).toEqual(['haruka', 'ren']);
+    expect(s.characters.haruka).toMatchObject({ name: 'ハルカ', hero: true, jersey: '#1E88E5' });
+    expect(s.chapters).toHaveLength(1);
+    expect(s.chapters[0].title).toBe('はじめてのバッセン');
+  });
+  it('reads the match command', () => {
+    const m = s.chapters[0].cmds.find((c) => c.op === 'match');
+    expect(m).toMatchObject({ id: 'g1', mode: 'easy', stage: 'cage', pitches: 10, win: 'win', lose: 'lose', retry: true });
+    expect(m.cond).toEqual([{ key: 'score', op: '>=', value: 400 }]);
+  });
+  it('parses conditions joined by かつ', () => {
+    expect(parseCond('得点>=400 かつ ミス<=3')).toHaveLength(2);
+    expect(() => parseCond('よくわからない')).toThrow();
+  });
+  it('reports line numbers for mistakes', () => {
+    const bad = parseScript('## キャラクター\nキャラ: id=a | 名前=A\n## 章 1：t\nB: こんにちは\nジャンプ: nowhere');
+    expect(bad.errors.map((e) => e.line)).toEqual([4, 5]);
+  });
+  it('splits speech with expression and newline', () => {
+    const t = parseScript('キャラ: id=a | 名前=A\n## 章 1：t\nA(笑顔): ひとつ\\nふたつ').chapters[0].cmds[0];
+    expect(t).toMatchObject({ op: 'say', who: 'a', expr: '笑顔', text: 'ひとつ\nふたつ' });
+  });
+});
+
+describe('story runner', () => {
+  const ch = parseScript(sample).chapters[0];
+  function until(r, op) {
+    for (let i = 0; i < 200; i++) { const c = r.next(); if (c.op === op) return c; }
+    throw new Error(`no ${op}`);
+  }
+  it('follows a choice to its label and sets flags', () => {
+    const r = createRunner(ch, {});
+    until(r, 'choice');
+    r.choose(0); // go
+    until(r, 'match');
+    expect(r.flags['好感度レン']).toBe(1);
+  });
+  it('the other choice sets a different flag', () => {
+    const r = createRunner(ch, {});
+    until(r, 'choice');
+    r.choose(1);
+    until(r, 'match');
+    expect(r.flags['押し切られた']).toBe(1);
+  });
+  it('goes to 勝ち on a win and ends the chapter as cleared', () => {
+    const r = createRunner(ch, {});
+    until(r, 'choice'); r.choose(0);
+    until(r, 'match'); r.matchDone(true);
+    expect(until(r, 'end')).toMatchObject({ cleared: true });
+  });
+  it('goes to 負け on a loss and loops back to the match', () => {
+    const r = createRunner(ch, {});
+    until(r, 'choice'); r.choose(0);
+    until(r, 'match'); r.matchDone(false);
+    until(r, 'match'); // lose → jump arrive → もう一度試合
+  });
+  it('checks clear conditions', () => {
+    const c = parseCond('得点>=400 かつ ミス<=3');
+    expect(checkCond(c, { score: 450, misses: 3 })).toBe(true);
+    expect(checkCond(c, { score: 450, misses: 4 })).toBe(false);
+  });
+});

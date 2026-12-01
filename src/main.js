@@ -15,6 +15,9 @@ import { createSoundscape } from './soundscape.js';
 import { createDirector } from './director.js';
 import { createStageManager } from './stages/index.js';
 import { installDebug } from './debug.js';
+import { createRecolor } from './recolor.js';
+import { createStoryFlow } from './story/flow.js';
+import { STORY } from './config/story.js';
 import { loadAllHighscores, saveHighscore } from './highscore.js';
 
 const T = CONFIG.time;
@@ -34,9 +37,12 @@ const ball = createBall(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
 const sound = createSoundscape(audio);
+const batterColors = createRecolor(batter.group, batter.head, CONFIG.batter.colors);
+const pitcherColors = createRecolor(pitcher.group, pitcher.head, CONFIG.pitcher.colors);
 const director = createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad: () => quad });
 
 let game = null;
+let storyDone = null; // ストーリーの試合が終わったとき呼ぶ（結果を返す）
 let inTitle = true;
 let curPitch = null;
 // 背景はゲームごとにランダム（前回と同じものは避ける）
@@ -69,6 +75,7 @@ function showTitle() {
   hud.showScreen('title', {
     highscores: loadAllHighscores(),
     onPick: startGame,
+    onStory: () => story.open(),
   });
 }
 
@@ -104,6 +111,15 @@ function onMash(r) {
 
 function onEnd(s) {
   game = null;
+  if (storyDone) { // ストーリーの試合：ハイスコアは保存せず、結果をストーリーへ返す
+    const done = storyDone;
+    storyDone = null;
+    sound.leave();
+    inTitle = true;
+    ball.hide();
+    done(s);
+    return;
+  }
   const { best, isNew } = saveHighscore(s.mode, s.score);
   sound.onEnd(s, isNew);
   hud.showScreen('result', {
@@ -113,18 +129,21 @@ function onEnd(s) {
   });
 }
 
-function startGame(modeKey) {
+// opts（ストーリー用）：stage / pitches / batterColors / pitcherColors
+function startGame(modeKey, opts = {}) {
   audio.unlock();
   inTitle = false;
   curPitch = null;
   director.reset();
   ball.hide();
   contact = null;
-  stage = params.get('stage') ? stage : pickStage(stage);
+  stage = opts.stage ?? (params.get('stage') ? stage : pickStage(stage));
+  batterColors.apply(opts.batterColors);
+  pitcherColors.apply(opts.pitcherColors);
   stages.set(stage);
   sound.enterStage(stage);
   stages.react('score', { score: 0, text: 'PLAY BALL' }, now());
-  const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey, forceKind: params.get('kind') });
+  const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey, forceKind: params.get('kind'), pitches: opts.pitches });
   g.on('pitch', (p) => {
     curPitch = p;
     ball.showPitch(ballPos(p, 0, quad), p.kind);
@@ -194,6 +213,17 @@ function frame() {
   sc.render();
   requestAnimationFrame(frame);
 }
+
+// ストーリーモードとの受け渡し
+const story = createStoryFlow({
+  startMatch: (opts) => new Promise((resolve) => { storyDone = resolve; startGame(opts.mode, opts); }),
+  showTitle,
+  setStage: (key) => { if (key) { stage = key; stages.set(key); } },
+  setActors: (v) => { batter.group.visible = v; pitcher.group.visible = v; },
+  playSe: (name) => audio.play(STORY.se[name] ?? name, STORY.seVol),
+  bgm: (name) => (name === '停止' ? audio.stopBgm() : audio.startBgm(CONFIG.audio.bgm.file, CONFIG.audio.bgm.vol)),
+  unlock: () => audio.unlock(),
+});
 
 // 確認用の仕組み（?debug=1 で呼び出し口、?cam=... で近づいたカメラ）。ゲームの動きは変えない
 installDebug({

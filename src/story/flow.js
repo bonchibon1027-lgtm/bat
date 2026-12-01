@@ -1,0 +1,156 @@
+// ストーリーモード全体の流れ：章の選択 → 会話 → 試合 → 結果 → 次の会話。台本の貼り付けもここ
+import { STORY } from '../config/story.js';
+import { parseScript } from './parser.js';
+import { createRunner, checkCond, condText } from './engine.js';
+import { createStoryUi } from './ui.js';
+import defaultScript from './scenario.txt?raw';
+
+const S = STORY.storage;
+const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 保存できなくても続行 */ } };
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+// ctx: { startMatch(opts) → Promise<summary>, showTitle(), setStage(key), setActors(visible), playSe(name), bgm(name), unlock() }
+export function createStoryFlow(ctx) {
+  const root = document.createElement('div');
+  root.className = 'story-root';
+  root.hidden = true;
+  document.body.appendChild(root);
+  const screen = document.createElement('div');
+  screen.className = 'story-screen';
+  const stageBox = document.createElement('div');
+  root.append(stageBox, screen);
+
+  let script = null;
+  let progress = read(S.progress, { cleared: [], flags: {} });
+
+  const load = () => { script = parseScript(read(S.script, null) ?? defaultScript); };
+  const card = (html) => { screen.hidden = false; screen.innerHTML = `<div class="card story-card">${html}</div>`; return screen.firstChild; };
+
+  function close() {
+    root.hidden = true;
+    ctx.setActors(true);
+  }
+
+  // 章の選択画面（台本に誤りがあれば、行番号つきで表示）
+  function select() {
+    load();
+    stageBox.innerHTML = '';
+    root.hidden = false;
+    ctx.setActors(false);
+    const errors = script.errors.length
+      ? `<div class="story-errors"><b>台本に誤りがあります</b>${script.errors.map((e) => `<div>${e.line} 行目：${esc(e.msg)}</div>`).join('')}</div>`
+      : '';
+    const list = script.chapters.map((c, i) => {
+      const open = i === 0 || progress.cleared.includes(script.chapters[i - 1].no);
+      return `<button class="btn" data-ch="${i}" ${open ? '' : 'disabled'}>
+        <span class="label">章 ${c.no}　${open ? esc(c.title) : '？？？'}</span>
+        <small>${progress.cleared.includes(c.no) ? 'クリア済み' : open ? 'はじめる' : 'ロック中'}</small></button>`;
+    }).join('');
+    const c = card(`
+      <div class="mode-name">ストーリー</div>${errors}
+      <div class="story-list">${list || '<p>章がありません。台本を読み込んでください。</p>'}</div>
+      <div class="actions"><button class="btn ghost" data-act="paste">台本を読み込む</button>
+        <button class="btn ghost" data-act="reset">進行をリセット</button>
+        <button class="btn ghost" data-act="back">もどる</button></div>`);
+    c.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.ch != null) { ctx.unlock(); play(script.chapters[Number(b.dataset.ch)]); }
+      else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
+      else if (b.dataset.act === 'paste') paste();
+      else if (b.dataset.act === 'reset') { progress = { cleared: [], flags: {} }; write(S.progress, progress); select(); }
+    };
+  }
+
+  // 台本のテキストを貼り付けて読み込む（保存される。空にして読み込むと元の台本へ戻る）
+  function paste() {
+    const c = card(`
+      <div class="mode-name">台本を読み込む</div>
+      <textarea class="story-paste" placeholder="ここに台本を貼り付け（空欄で読み込むと、組み込みのサンプルに戻ります）"></textarea>
+      <div class="actions"><button class="btn" data-act="ok">読み込む</button><button class="btn ghost" data-act="cancel">やめる</button></div>`);
+    c.onclick = (e) => {
+      const act = e.target.closest('button')?.dataset.act;
+      if (act === 'cancel') select();
+      if (act === 'ok') {
+        const text = c.querySelector('textarea').value.trim();
+        write(S.script, text || null);
+        progress = { cleared: [], flags: {} };
+        write(S.progress, progress);
+        select();
+      }
+    };
+  }
+
+  const colorsOf = (id) => {
+    const ch = script.characters[id];
+    return ch ? { jersey: ch.jersey, helmet: ch.helmet, skin: ch.skin } : undefined;
+  };
+
+  // 試合の結果カード：クリア／ざんねん。選んだ内容（'retry' | 'next'）を返す
+  function matchCard(cmd, summary, win) {
+    return new Promise((resolve) => {
+      const rows = [`得点 ${summary.score}`, `ホームラン ${summary.homeRuns}`, `最大コンボ ${summary.maxCombo}`, summary.cause ? '爆弾を打ってしまった！' : ''].filter(Boolean);
+      const c = card(`
+        <div class="mode-name">${win ? 'クリア！' : 'ざんねん…'}</div>
+        <ul class="stats">${rows.map((r) => `<li>${r}</li>`).join('')}</ul>
+        ${cmd.cond.length ? `<div class="story-cond">条件：${condText(cmd.cond)}</div>` : ''}
+        <div class="actions">${!win && cmd.retry ? '<button class="btn" data-act="retry">もう一度</button>' : ''}
+          <button class="btn ${!win && cmd.retry ? 'ghost' : ''}" data-act="next">${!win && cmd.retry ? 'あきらめる' : 'つづける'}</button></div>`);
+      c.onclick = (e) => { const a = e.target.closest('button')?.dataset.act; if (a) resolve(a); };
+    });
+  }
+
+  async function runMatch(cmd, runner, ui) {
+    for (;;) {
+      ui.setVisible(false);
+      screen.hidden = true;
+      root.hidden = true;
+      const hero = Object.values(script.characters).find((c) => c.hero)?.id;
+      const summary = await ctx.startMatch({
+        mode: cmd.mode, stage: cmd.stage, pitches: cmd.pitches,
+        batterColors: colorsOf(cmd.batter ?? hero), pitcherColors: colorsOf(cmd.opponent),
+      });
+      root.hidden = false;
+      ctx.setActors(false);
+      const win = checkCond(cmd.cond, summary);
+      const choice = await matchCard(cmd, summary, win);
+      screen.hidden = true;
+      if (choice === 'retry') { continue; }
+      ui.setVisible(true);
+      runner.matchDone(win);
+      return;
+    }
+  }
+
+  async function play(chapter) {
+    screen.hidden = true;
+    const ui = createStoryUi(stageBox, script.characters, script.bgDefs, { onTitle: () => { close(); ctx.showTitle(); } });
+    const runner = createRunner(chapter, progress.flags);
+    const finish = (cleared) => {
+      if (cleared && !progress.cleared.includes(chapter.no)) progress.cleared.push(chapter.no);
+      write(S.progress, progress);
+      ui.destroy();
+      select();
+    };
+    for (;;) {
+      if (!ui.alive) return;
+      const cmd = runner.next();
+      if (cmd.op === 'end') return finish(cmd.cleared);
+      if (cmd.op === 'say') await ui.say(cmd.who, cmd.text, cmd.expr);
+      else if (cmd.op === 'bg') { ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); }
+      else if (cmd.op === 'show') ui.show(cmd.pos, cmd.id, cmd.expr);
+      else if (cmd.op === 'expr') ui.setExpr(cmd.pos, cmd.expr);
+      else if (cmd.op === 'hide') ui.hide(cmd.pos);
+      else if (cmd.op === 'fadeOut') await ui.fade(true);
+      else if (cmd.op === 'fadeIn') await ui.fade(false);
+      else if (cmd.op === 'wait') await ui.wait(cmd.sec);
+      else if (cmd.op === 'bgm') ctx.bgm(cmd.name);
+      else if (cmd.op === 'se') ctx.playSe(cmd.name);
+      else if (cmd.op === 'choice') runner.choose(await ui.choose(cmd.options));
+      else if (cmd.op === 'match') await runMatch(cmd, runner, ui);
+    }
+  }
+
+  return { open: select };
+}

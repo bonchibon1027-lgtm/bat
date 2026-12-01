@@ -23,11 +23,12 @@ function creditsHtml() {
     </div>`;
 }
 
-export function showTitle(root, { highscores = {}, onPick }) {
+export function showTitle(root, { highscores = {}, onPick, onStory }) {
   const render = () => {
     root.innerHTML = `
       <img class="logo" src="${logoSrc()}" alt="スカッとバット">
       <div class="modes">
+        <button class="btn mode wide story-btn" data-act="story"><span class="label">ストーリー</span><small>会話と試合の物語</small></button>
         ${MODE_KEYS.map((k) => `
           <button class="btn mode${CONFIG.modes[k].wide ? ' wide' : ''}" data-mode="${k}">
             <span class="label">${CONFIG.modes[k].label}</span>
@@ -39,6 +40,7 @@ export function showTitle(root, { highscores = {}, onPick }) {
   render();
   root.onclick = (e) => {
     const act = e.target.closest('button[data-act]');
+    if (act && act.dataset.act === 'story') { if (onStory) onStory(); return; }
     if (act && act.dataset.act === 'credits') { root.innerHTML = creditsHtml(); return; }
     if (act && act.dataset.act === 'back') { render(); return; }
     const b = e.target.closest('button[data-mode]');

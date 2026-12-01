@@ -1,0 +1,57 @@
+// ストーリーの進行役（純粋。DOM・three・時計を使わない）。命令を 1 つずつ取り出して返す
+import { STORY } from '../config/story.js';
+
+const CMP = {
+  '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '==': (a, b) => a === b, '>': (a, b) => a > b, '<': (a, b) => a < b,
+};
+
+// 試合の結果が条件を満たしたか
+export function checkCond(cond, summary) {
+  return cond.every((c) => CMP[c.op](summary[c.key] ?? 0, c.value));
+}
+
+export const condText = (cond) => cond.map((c) => `${STORY.condLabels[c.key]} ${c.op} ${c.value}`).join(' かつ ');
+
+// chapter: parseScript の章 / flags: 記録済みのフラグ（書き換える）
+export function createRunner(chapter, flags = {}) {
+  let pc = 0;
+  let waiting = null; // 選択肢・試合の答えを待っている命令
+  const goto = (label) => { pc = chapter.labels[label]; };
+
+  return {
+    flags,
+    // 次に画面へ出す命令を返す（フラグ・ジャンプなど画面に出ないものは、ここで処理して先へ進む）。終わりなら { op: 'end' }
+    next() {
+      if (waiting) throw new Error('選択肢か試合の答えを先に返してください');
+      for (;;) {
+        const cmd = chapter.cmds[pc];
+        if (!cmd) return { op: 'end', cleared: false };
+        pc += 1;
+        if (cmd.op === 'flag') {
+          flags[cmd.name] = cmd.add != null ? (Number(flags[cmd.name]) || 0) + cmd.add : cmd.set;
+        } else if (cmd.op === 'jump') {
+          goto(cmd.label);
+        } else if (cmd.op === 'if') {
+          if (CMP[cmd.cmp](Number(flags[cmd.name]) || 0, cmd.value)) goto(cmd.label);
+        } else if (cmd.op === 'end') {
+          return { op: 'end', cleared: true };
+        } else {
+          if (cmd.op === 'choice' || cmd.op === 'match') waiting = cmd;
+          return cmd;
+        }
+      }
+    },
+    choose(i) {
+      goto(waiting.options[i].label);
+      waiting = null;
+    },
+    // 試合の結果：勝ち / 負け のラベルへ（なければ次の命令へ）
+    matchDone(win) {
+      const label = win ? waiting.win : waiting.lose;
+      if (label) goto(label);
+      waiting = null;
+    },
+    // 同じ試合をやり直す（直前の試合の命令にもどす）
+    retry() { pc -= 1; waiting = null; },
+  };
+}

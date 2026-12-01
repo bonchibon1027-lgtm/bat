@@ -100,5 +100,5 @@ export function createPitcher(scene) {
   }
 
   applyPose(h, K.SET, 1, true);
-  return { pose, releaseSec: M.releaseSec };
+  return { pose, releaseSec: M.releaseSec, group: h.root, head: h.head };
 }

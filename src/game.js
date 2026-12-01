@@ -18,8 +18,10 @@ const clampPt = (p) => ({
 });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null }) {
-  const m = CONFIG.modes[mode];
+export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, pitches = null }) {
+  // pitches：球数の指定（ストーリーの試合）。10 球モードだけに効く
+  const base = CONFIG.modes[mode];
+  const m = pitches && base.pitches != null ? { ...base, pitches } : base;
   const listeners = { pitch: [], result: [], mash: [], tap: [], end: [] };
   const g = {
     state: STATES.TITLE, phaseStart: 0, now: 0,
