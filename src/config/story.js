@@ -41,6 +41,7 @@ export const STORY = {
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
   skipEverySec: 0.07, // スキップ中の 1 行ごとの間
   fadeSec: 0.6, fadeSkipSec: 0.1, // 暗転・明転の長さ（スキップ中は短く）
+  imageRetries: 2, imageRetryMs: 350, // 画像の読み込みに失敗したとき、やり直す回数と待ち（ミリ秒）
   loadingShowSec: 0.25, loadingMaxSec: 4, // 章の画像が読み込み中のとき「読み込み中…」を出すまでの秒 / 待つ上限
   mobileMaxSprites: 2, // スマホの縦画面で同時に出す立ち絵の数（話した人が現れる）
   cgGapPx: 6, // 一枚絵と会話枠の間のすき間
@@ -48,7 +49,7 @@ export const STORY = {
   // 試合中の会話（オーバーレイ）
   overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },
   spriteGrid: { w: 32, h: 44 }, // ドット絵の升目（縦横）
-  chars: { dir: 'story/chars/', maxPx: 512 }, // 絵は長いほうを maxPx まで縮めて使う
+  chars: { dir: 'story/chars/', maxPx: 1024 }, // 絵は長いほうを maxPx まで縮めて使う（大きい絵を無理に縮めない）
   cg: { dir: 'story/cg/', exts: ['webp', 'png'] }, // 一枚絵：public/story/cg/<名前>.webp（なければ .png）
   bg: { dir: 'story/bg/', exts: ['webp', 'png'] }, // public/story/bg/<背景名>.webp（なければ .png）があれば、会話の背景に使う // public/story/chars/<立ち絵>_<表情>.png があれば、ドット絵の代わりに使う
   plainBg: { 教室: ['#8EA9C8', '#D7E3F1'], 部室: ['#6D5B4B', '#A69378'], default: ['#455A64', '#90A4AE'] },

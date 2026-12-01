@@ -137,7 +137,12 @@ export function createStoryFlow(ctx) {
     ui.setLoading(false);
     const next = script.chapters.find((c) => c.no === chapter.no + 1);
     if (next) preload(script, [next]); // 次の章も、裏で読み込んでおく
-    if (startLabel) { ctx.setStage('stadium'); ui.setBg('球場', true); } // 開発者のジャンプ：背景は球場から
+    if (startLabel) { // 開発者のジャンプ：背景は球場、主人公を右に立たせてから始める（途中の「登場」を飛ばすため）
+      ctx.setStage('stadium');
+      ui.setBg('球場', true);
+      const hero = Object.values(script.characters).find((c) => c.hero)?.id;
+      if (hero) ui.show('right', hero, '通常');
+    }
     for (;;) {
       if (!ui.alive) return 'quit';
       const cmd = runner.next();

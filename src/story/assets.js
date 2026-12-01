@@ -7,12 +7,21 @@ const cache = new Map(); // url → Promise<Image | null>（null はファイル
 // 絵を 1 枚読み込む（デコードまで済ませる）。同じ URL は 1 回だけ
 export function loadImage(url) {
   if (!cache.has(url)) {
-    cache.set(url, new Promise((resolve) => {
+    // 通信が一瞬とぎれても読み込めるよう、失敗したら少し待って 2 回までやり直す（本当にファイルがないときだけ null）
+    const once = () => new Promise((resolve) => {
       const img = new Image();
       img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(img));
       img.onerror = () => resolve(null);
       img.src = url;
-    }));
+    });
+    cache.set(url, (async () => {
+      for (let i = 0; i <= STORY.imageRetries; i++) {
+        const img = await once();
+        if (img) return img;
+        if (i < STORY.imageRetries) await new Promise((r) => setTimeout(r, STORY.imageRetryMs));
+      }
+      return null;
+    })());
   }
   return cache.get(url);
 }

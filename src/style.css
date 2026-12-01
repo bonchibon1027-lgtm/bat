@@ -211,7 +211,7 @@ html, body {
 .story[hidden] { display: none; }
 .story-bg { position: absolute; inset: 0; }
 .story-bg-name { position: absolute; top: 12px; left: 14px; font-size: 13px; opacity: 0.8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.slot { position: absolute; bottom: 30%; /* 実際の位置は ui.js が会話枠の上端に合わせる */ width: min(52vw, 66vh); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
+.slot { position: absolute; bottom: 30%; /* 実際の位置は ui.js が会話枠の上端に合わせる */ width: min(40vw, 54vh); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
 .slot.in { opacity: 1; }
 .slot .sprite-art { transform: translateY(5%); transition: transform 0.3s ease-out; }
 .slot.in .sprite-art { transform: none; } /* 現れるとき、すこし下からせり上がる */
@@ -338,3 +338,8 @@ html, body {
 .story-loading { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-weight: 800; opacity: 0.85; z-index: 4; animation: blink 1s ease-in-out infinite; }
 .story-screen.light { background: rgba(10, 22, 48, 0.12); }
 .story-screen.light .story-card { background: rgba(14, 30, 64, 0.82); }
+
+/* 本物の立ち絵はなめらかに縮小する（ドット絵風の自動の絵だけ、くっきり拡大）。読み込めるまでは見せない */
+.sprite-art { opacity: 0; transition: opacity 0.2s, transform 0.3s ease-out; }
+.sprite-art.ready { opacity: 1; }
+.sprite-art.real { image-rendering: auto; }

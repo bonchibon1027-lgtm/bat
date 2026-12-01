@@ -48,7 +48,7 @@ export function createSprite(ch, expr = '通常') {
         canvas.width = Math.round(img.naturalWidth * k);
         canvas.height = Math.round(img.naturalHeight * k);
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.classList.add('real');
+        canvas.classList.add('real', 'ready');
         return;
       }
     }
@@ -56,6 +56,7 @@ export function createSprite(ch, expr = '通常') {
     canvas.height = G.h;
     canvas.classList.remove('real');
     paint(canvas.getContext('2d'), ch, e);
+    canvas.classList.add('ready');
   }
   set(expr);
   return { el: canvas, set };
