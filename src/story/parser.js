@@ -112,7 +112,7 @@ export function parseScript(text) {
           op: 'match', id: f.id ?? `m${no}`, mode, stage: STORY.stages[f['舞台']] ?? null,
           pitches: f['球数'] ? Number(f['球数']) : null, opponent: f['相手'] ?? null, batter: f['打者'] ?? null,
           cond: f['条件'] ? parseCond(f['条件']) : [], condText: f['条件'] ?? '',
-          win: f['勝ち'] ?? null, lose: f['負け'] ?? null, retry: f['再挑戦可'] === 'はい', line: no,
+          bgm: f['BGM'] ?? null, win: f['勝ち'] ?? null, lose: f['負け'] ?? null, retry: f['再挑戦可'] === 'はい', line: no,
         });
       } catch (e) { return err(no, e.message); }
     }

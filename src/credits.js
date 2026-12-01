@@ -12,6 +12,10 @@ export const CREDITS = [
   { use: "バッセンのモーター音", title: "Generator (loop)", author: "YCbCr", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/generator-loop", changes: "フィルター・ループ化" },
   { use: "拍手", title: "Applause in a large hall or church", author: "eXpl0it3r", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/applause-in-a-large-hall-or-church", changes: "切り出し" },
   { use: "ボタン音・ジャスト・コンボ・結果のジングル", title: "Interface Sounds / UI Audio / Digital Audio / Music Jingles", author: "Kenney", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://kenney.nl/assets", changes: "音量調整" },
+  { use: "ストーリー BGM（日常）", title: "Chill lofi inspired", author: "isaiah658", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/chill-lofi-inspired", changes: "mp3 化" },
+  { use: "ストーリー BGM（切ない）", title: "Emotional piano loop", author: "LifeDisarmoniA", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/emotional-piano-loop", changes: "mp3 化・音量調整" },
+  { use: "ストーリー BGM（決戦）", title: "Great Boss", author: "Pro Sensory", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/great-boss", changes: "mp3 化" },
+  { use: "ストーリー BGM（幸せ）", title: "Love Song [instrumental]", author: "iftx1722", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/love-song-instrumental", changes: "mp3 化" },
 ];
 
 export const CREDITS_OTHER = [

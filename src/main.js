@@ -18,21 +18,19 @@ import { installDebug } from './debug.js';
 import { createRecolor } from './recolor.js';
 import { createStoryFlow } from './story/flow.js';
 import { STORY } from './config/story.js';
+import { createStoryBgm } from './story/bgm.js';
 import { loadAllHighscores, saveHighscore } from './highscore.js';
 
 const T = CONFIG.time;
 const now = () => performance.now() / T.msPerSec;
 const params = new URLSearchParams(location.search);
 const debug = params.get('debug') === '1';
-const BUBBLE = CONFIG.variety.bubble.pos;
-const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
+const BUBBLE = CONFIG.variety.bubble.pos; const SWING_RANKS = ['S', 'A', 'B', 'C', 'FOUL', 'MISS'];
 const assetUrl = (key, file) => window.__ASSETS__?.[key] ?? `${import.meta.env.BASE_URL}${file}`;
 const audioUrl = (name) => window.__ASSETS__?.audio?.[name] ?? `${import.meta.env.BASE_URL}${CONFIG.audio.dir}${name}.mp3`;
 
 const sc = createScene(document.getElementById('scene'));
-const stages = createStageManager(sc.scene);
-const batter = createBatter(sc.scene);
-const pitcher = createPitcher(sc.scene);
+const stages = createStageManager(sc.scene); const batter = createBatter(sc.scene); const pitcher = createPitcher(sc.scene);
 const ball = createBall(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
@@ -41,11 +39,9 @@ const batterColors = createRecolor(batter.group, batter.head, CONFIG.batter.colo
 const pitcherColors = createRecolor(pitcher.group, pitcher.head, CONFIG.pitcher.colors);
 const director = createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad: () => quad });
 
-let game = null;
+let game = null; let inTitle = true; let curPitch = null;
 let frameHook = null; // ストーリー：試合中の会話が毎フレーム呼ぶ
 let storyDone = null; // ストーリー：試合が終わったとき呼ぶ
-let inTitle = true;
-let curPitch = null;
 // 背景はゲームごとにランダム（前回と同じものは避ける）
 const pickStage = (prev) => {
   const list = CONFIG.stages.order.filter((k) => k !== prev);
@@ -54,8 +50,7 @@ const pickStage = (prev) => {
 let stage = CONFIG.stages.order.includes(params.get('stage')) ? params.get('stage') : pickStage(null); // ?stage=名前 は確認用
 let quad = null;    // 窓の 4 隅が、ホームプレートの面のどこに見えているか（球の着地点の対応づけ）
 let contact = null; // ミート待ち { at, r }：バットが球に届いた時刻に打球を飛ばす
-let fps = 0; let frames = 0;
-let fpsSince = now();
+let fps = 0; let frames = 0; let fpsSince = now();
 
 // 窓がいま画面のどこにあるかから、球の着地点の対応づけを作り直す（開始時・画面サイズが変わったとき）
 // snap: カメラも一瞬で新しい基準へ（画面サイズが変わったとき）。開始時は、タイトルの揺れからなめらかに戻る
@@ -142,6 +137,7 @@ function startGame(modeKey, opts = {}) {
   pitcherColors.apply(opts.pitcherColors);
   stages.set(stage);
   sound.enterStage(stage);
+  if (opts.bgm) storyBgm.play(opts.bgm); // 試合ごとの曲の指定（ストーリー）
   stages.react('score', { score: 0, text: 'PLAY BALL' }, now());
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey, forceKind: params.get('kind'), pitches: opts.pitches });
   g.on('pitch', (p) => {
@@ -217,6 +213,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+const storyBgm = createStoryBgm(audio, (f) => `${import.meta.env.BASE_URL}${STORY.bgm.dir}${f}.mp3`);
 // ストーリーモードとの受け渡し
 const story = createStoryFlow({
   startMatch: (opts) => new Promise((resolve) => { storyDone = resolve; startGame(opts.mode, opts); }),
@@ -224,7 +221,8 @@ const story = createStoryFlow({
   setStage: (key) => { if (key) { stage = key; stages.set(key); } },
   setActors: (v) => { batter.group.visible = v; pitcher.group.visible = v; },
   playSe: (name) => audio.play(STORY.se[name] ?? name, STORY.seVol),
-  bgm: (name) => (name === '停止' ? audio.stopBgm() : audio.startBgm(CONFIG.audio.bgm.file, CONFIG.audio.bgm.vol)),
+  bgm: (name) => storyBgm.play(name),
+  preloadBgm: () => storyBgm.preload(),
   unlock: () => audio.unlock(),
 });
 

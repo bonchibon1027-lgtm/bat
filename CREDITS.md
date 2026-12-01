@@ -25,3 +25,11 @@
 - ロゴ・アイコン：ユーザー提供
 
 素材の入手は OpenGameArt（opengameart.org）と Kenney（kenney.nl）から。CC0 は権利放棄で、表示は必須ではありませんが、作者への敬意として載せています。
+
+## ストーリー BGM（CC0）
+| 用途 | 曲 | 作者 | ライセンス |
+|---|---|---|---|
+| 日常 | [Chill lofi inspired](https://opengameart.org/content/chill-lofi-inspired) | isaiah658 | CC0（mp3 化） |
+| 切ない | [Emotional piano loop](https://opengameart.org/content/emotional-piano-loop) | LifeDisarmoniA | CC0（mp3 化・音量調整） |
+| 決戦 | [Great Boss](https://opengameart.org/content/great-boss) | Pro Sensory | CC0（mp3 化） |
+| 幸せ | [Love Song [instrumental]](https://opengameart.org/content/love-song-instrumental) | iftx1722 | CC0（mp3 化） |

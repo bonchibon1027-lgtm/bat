@@ -211,7 +211,7 @@ html, body {
 .story[hidden] { display: none; }
 .story-bg { position: absolute; inset: 0; }
 .story-bg-name { position: absolute; top: 12px; left: 14px; font-size: 13px; opacity: 0.8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.slot { position: absolute; bottom: 30%; width: min(42vw, 260px); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
+.slot { position: absolute; bottom: 30%; width: min(52vw, 66vh); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
 .slot.in { opacity: 1; }
 .slot.dim { filter: brightness(0.5); }
 .slot.left { left: 2%; } .slot.center { left: 50%; transform: translateX(-50%); } .slot.right { right: 2%; }
@@ -219,26 +219,27 @@ html, body {
 .story-fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.6s; pointer-events: none; }
 .story-fade.on { opacity: 1; }
 .dlg {
-  position: absolute; left: 3%; right: 3%; bottom: 9%; min-height: 20%; box-sizing: border-box;
-  padding: 26px 18px 16px; border: 3px solid #FFF; border-radius: 18px;
-  background: rgba(16, 38, 82, 0.9); font-weight: 700; line-height: 1.7; font-size: 16px;
+  position: absolute; left: 3%; right: 3%; bottom: 9%; min-height: 20%; box-sizing: border-box; max-width: 1100px; margin: 0 auto;
+  padding: 1.6em 1.1em 1em; border: 3px solid #FFF; border-radius: 18px;
+  background: rgba(16, 38, 82, 0.9); font-weight: 700; line-height: 1.7;
+  font-size: clamp(16px, min(4.4vw, 3.6vh), 34px); /* 縦長のスマホは約 17px、PC の横長は 26px 前後 */
 }
 .dlg-name {
-  position: absolute; top: -16px; left: 14px; padding: 3px 22px 3px 14px; border-radius: 16px;
-  background: #E8643A; border: 2px solid #FFF; font-weight: 800; font-size: 15px;
+  position: absolute; top: -0.55em; left: 0.9em; padding: 0.1em 1.4em 0.1em 0.9em; border-radius: 1em;
+  background: #E8643A; border: 2px solid #FFF; font-weight: 800; font-size: 0.92em;
 }
 .dlg-text { white-space: pre-wrap; min-height: 3.4em; }
 .dlg-more { position: absolute; right: 16px; bottom: 6px; animation: blink 1s ease-in-out infinite; font-size: 12px; }
-.dlg-bar { position: absolute; right: 3%; bottom: 1.5%; display: flex; gap: 6px; }
+.dlg-bar { position: absolute; left: 3%; right: 3%; max-width: 1100px; margin: 0 auto; justify-content: flex-end; bottom: 1.5%; display: flex; gap: 6px; font-size: clamp(12px, min(3.2vw, 2.4vh), 20px); }
 .sbtn {
-  appearance: none; border: 2px solid #FFF; border-radius: 14px; padding: 2px 12px; font: inherit; font-size: 12px; font-weight: 700;
+  appearance: none; border: 2px solid #FFF; border-radius: 1.2em; padding: 0.15em 1em; font: inherit; font-weight: 700;
   background: rgba(16, 38, 82, 0.9); color: #FFF; cursor: pointer;
 }
 .sbtn.on { background: #E8643A; }
 .story-choices { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); }
 .choice {
-  appearance: none; width: min(86vw, 420px); padding: 14px 12px; border: 3px solid #FFF; border-radius: 14px;
-  background: rgba(16, 38, 82, 0.95); color: #FFF; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer;
+  appearance: none; width: min(86vw, 640px); padding: 0.8em 0.7em; border: 3px solid #FFF; border-radius: 14px;
+  background: rgba(16, 38, 82, 0.95); color: #FFF; font: inherit; font-weight: 800; font-size: clamp(17px, min(4.6vw, 3.8vh), 32px); cursor: pointer;
 }
 .story-log { position: absolute; inset: 6% 4%; overflow: auto; padding: 14px; border-radius: 14px; background: rgba(8, 18, 40, 0.95); font-size: 14px; }
 .log-row { margin-bottom: 10px; } .log-row b { display: block; color: #FFB74D; }
@@ -269,8 +270,8 @@ html, body {
 .talk-face { flex: none; width: 64px; height: 64px; overflow: hidden; border-radius: 10px; background: rgba(255, 255, 255, 0.15); position: relative; }
 .talk-face[hidden] { display: none; }
 .talk-face .sprite-art { position: absolute; left: -18px; top: 0; width: 100px; height: auto; transform: translateY(-17.5%); filter: none; }
-.talk-name { color: #FFB74D; font-size: 13px; font-weight: 800; }
-.talk-text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+.talk-name { color: #FFB74D; font-size: clamp(13px, min(3.4vw, 2.6vh), 22px); font-weight: 800; }
+.talk-text { font-size: clamp(15px, min(4vw, 3.2vh), 28px); line-height: 1.5; white-space: pre-wrap; }
 
 .story-cg { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.5s; background: #111; }
 .story-cg.on { opacity: 1; }

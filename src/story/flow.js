@@ -60,7 +60,7 @@ export function createStoryFlow(ctx) {
     c.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.ch != null) { ctx.unlock(); play(script.chapters[Number(b.dataset.ch)]); }
+      if (b.dataset.ch != null) { ctx.unlock(); ctx.preloadBgm(); play(script.chapters[Number(b.dataset.ch)]); }
       else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
       else if (b.dataset.act === 'paste') paste();
       else if (b.dataset.act === 'endings') endingList();
@@ -159,7 +159,7 @@ export function createStoryFlow(ctx) {
       const talk = buildTalk(cmd);
       let hook = null;
       const summary = await ctx.startMatch({
-        mode: cmd.mode, stage: cmd.stage, pitches: cmd.pitches,
+        mode: cmd.mode, stage: cmd.stage, pitches: cmd.pitches, bgm: cmd.bgm,
         batterColors: colorsOf(cmd.batter ?? hero), pitcherColors: colorsOf(cmd.opponent),
         onGame: talk && ((g) => { hook = attachMatchTalk(g, talk, { overlay: createTalkOverlay(script.characters, ctx.playSe), isRetry: attempt > 0 }); }),
         onFrame: talk && ((t) => hook?.update(t)),

@@ -14,6 +14,14 @@ export const STORY = {
   expressions: ['通常', '笑顔', '驚き', '怒り', '悲しみ', '照れ', '無表情'],
   defaultColors: { jersey: '#546E7A', helmet: '#37474F', skin: '#F2C9A0' },
   hair: ['#2B1B12', '#5D4037', '#1B1B1B', '#6D4C41', '#8E24AA', '#C62828'],
+  // 台本の BGM 名 → 音ファイル（public/audio/story/）と音量。「試合」は試合中と同じ曲（file なし）。「停止」で止める
+  bgm: {
+    dir: 'audio/story/',
+    tracks: {
+      日常: { file: 'daily', vol: 0.30 }, 切ない: { file: 'sad', vol: 0.34 }, 決戦: { file: 'boss', vol: 0.26 },
+      幸せ: { file: 'warm', vol: 0.30 }, 試合: { file: null, vol: null },
+    },
+  },
   // 会話画面
   textCps: 36,        // 1 秒あたりの表示文字数
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
