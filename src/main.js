@@ -6,6 +6,8 @@ import { createGame } from './game.js';
 import { ballPos, windowToWorld } from './pitch.js';
 import { createScene } from './scene.js';
 import { createPitcher } from './pitcher.js';
+import { createPitchingMachine } from './pitchingMachine.js';
+import { createActors } from './actors.js';
 import { createBatter } from './batter.js';
 import { createBall } from './ball.js';
 import { createHud } from './hud.js';
@@ -31,6 +33,7 @@ const audioUrl = (name) => window.__ASSETS__?.audio?.[name] ?? `${import.meta.en
 
 const sc = createScene(document.getElementById('scene'));
 const stages = createStageManager(sc.scene); const batter = createBatter(sc.scene); const pitcher = createPitcher(sc.scene);
+const actors = createActors({ batter, pitcher, machine: createPitchingMachine(sc.scene) });
 const ball = createBall(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
@@ -135,7 +138,7 @@ function startGame(modeKey, opts = {}) {
   stage = opts.stage ?? (params.get('stage') ? stage : pickStage(stage));
   batterColors.apply(opts.batterColors);
   pitcherColors.apply(opts.pitcherColors);
-  stages.set(stage);
+  stages.set(stage); actors.setStage(stage);
   sound.enterStage(stage);
   if (opts.bgm) storyBgm.play(opts.bgm); // 試合ごとの曲の指定（ストーリー）
   stages.react('score', { score: 0, text: 'PLAY BALL' }, now());
@@ -162,7 +165,7 @@ function startGame(modeKey, opts = {}) {
 // 投手モーションの進み具合（0〜1）
 function poseProgress(v) {
   if (v.state === 'WINDUP') return v.phaseEl / CONFIG.timing.windupSec;
-  if (v.state === 'PITCH') return v.t / pitcher.releaseSec;
+  if (v.state === 'PITCH') return v.t / actors.releaseSec;
   return 0;
 }
 
@@ -187,7 +190,7 @@ function frame() {
     g.update(t);
     if (frameHook) frameHook(t);
     const v = g.view();
-    pitcher.pose(v.state, poseProgress(v), dt);
+    actors.pose(v.state, poseProgress(v), dt);
     if (v.state === 'SET') { ball.hide(); batter.reset(); }
     if (v.state === 'PITCH' && curPitch) {
       ball.setPos(ballPos(curPitch, v.t, quad));
@@ -204,7 +207,7 @@ function frame() {
     hud.render(v, { fps, bubble: bubblePos() });
     sound.update(v);
   } else {
-    pitcher.pose('SET', 0, dt);
+    actors.pose('SET', 0, dt);
   }
   batter.update(t, dt);
 
@@ -218,11 +221,10 @@ const storyBgm = createStoryBgm(audio, (f) => `${import.meta.env.BASE_URL}${STOR
 const story = createStoryFlow({
   startMatch: (opts) => new Promise((resolve) => { storyDone = resolve; startGame(opts.mode, opts); }),
   showTitle,
-  setStage: (key) => { if (key) { stage = key; stages.set(key); } },
-  setActors: (v) => { batter.group.visible = v; pitcher.group.visible = v; },
+  setStage: (key) => { if (key) { stage = key; stages.set(key); actors.setStage(key); } },
+  setActors: (v) => actors.setVisible(v),
   playSe: (name) => audio.play(STORY.se[name] ?? name, STORY.seVol),
-  bgm: (name) => storyBgm.play(name),
-  preloadBgm: () => storyBgm.preload(),
+  bgm: storyBgm,
   unlock: () => audio.unlock(),
 });
 
@@ -234,7 +236,7 @@ installDebug({
 
 window.addEventListener('resize', () => { sc.resize(); hud.layout(); calibrate(true); });
 sc.resize();
-stages.set(stage);
+stages.set(stage); actors.setStage(stage);
 audio.load('homerun', assetUrl('homerun', CONFIG.audio.homeRunFile));
 audio.load('hit', assetUrl('hit', CONFIG.audio.hitFile));
 CONFIG.audio.files.forEach((name) => audio.load(name, audioUrl(name)));

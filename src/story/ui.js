@@ -35,6 +35,14 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
   const logEl = el('div', 'story-log', box);
   logEl.hidden = true;
 
+  // 立ち絵の足もとを、会話枠の上端にぴったり合わせる（枠の高さが変わっても、画面の大きさが変わっても）
+  const sync = () => {
+    const gap = box.clientHeight - dlg.offsetTop - STORY.slotOverlapPx;
+    Object.values(slots).forEach((sl) => { sl.el.style.bottom = `${gap}px`; });
+  };
+  const onResize = () => sync();
+  window.addEventListener('resize', onResize);
+  sync();
   const log = [];
   let auto = false;
   let skip = false;
@@ -58,7 +66,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
 
   return {
     get alive() { return alive; },
-    destroy() { alive = false; root.innerHTML = ''; },
+    destroy() { alive = false; window.removeEventListener('resize', onResize); root.innerHTML = ''; },
     // 背景：3D の背景（stage）を見せるときは、平らな背景を消す
     setBg(name, isStage) {
       plain.dataset.name = name;
@@ -123,6 +131,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
       nameTag.textContent = name;
       nameTag.hidden = !name;
       log.push({ name, text });
+      requestAnimationFrame(sync);
       more.hidden = true;
       textEl.textContent = '';
       let shown = 0;
@@ -158,6 +167,6 @@ export function createStoryUi(root, characters, bgDefs, { onTitle } = {}) {
       });
     },
     // 会話の画面を一時的に隠す／戻す（試合のあいだ）
-    setVisible(v) { box.hidden = !v; },
+    setVisible(v) { box.hidden = !v; if (v) sync(); },
   };
 }

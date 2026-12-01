@@ -5,6 +5,11 @@ export const STORY = {
   modes: { かんたん: 'easy', ふつう: 'normal', むずかしい: 'hard', バラエティ: 'variety', エンドレス: 'endless' },
   stages: { 球場: 'stadium', バッセン: 'cage', 河原: 'river', 公園: 'park', 屋上: 'rooftop' },
   condKeys: { 得点: 'score', ホームラン: 'homeRuns', 最大コンボ: 'maxCombo', ミス: 'misses', 球数: 'pitches' },
+  // 条件の読み上げ（表示用）：単位と、比較の言い方
+  condUnits: { score: '点', homeRuns: '本', maxCombo: '連続', misses: '回', pitches: '球' },
+  condOps: { '>=': '以上', '<=': '以下', '>': 'より上', '<': '未満', '==': 'ちょうど' },
+  // 会話中の背景の環境音（試合の舞台と同じ音を小さく）と、バッセンの打球音（カキーン）
+  ambient: { mult: 0.5, hitName: 'hit', hitVol: 0.07, hitEverySec: [1.8, 3.8], hitRate: 0.08, hitStages: ['バッセン'] },
   condLabels: { score: '得点', homeRuns: 'ホームラン', maxCombo: '最大コンボ', misses: 'ミス', pitches: '球数' },
   // SE の名前 → 音ファイル（public/audio）。ここにない名前は、ファイル名としてそのまま探す
   se: { 歓声: 'cheer_big', 小さな歓声: 'cheer_small', 拍手: 'applause', ため息: 'groan', クリック: 'click', 決定: 'result', 花火: 'firework1' },
@@ -27,6 +32,7 @@ export const STORY = {
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
   skipEverySec: 0.07, // スキップ中の 1 行ごとの間
   fadeSec: 0.6,
+  slotOverlapPx: 4, // 立ち絵の足もとを、会話枠の中へ少し重ねる（隙間をなくす）
   // 試合中の会話（オーバーレイ）
   overlay: { autoSec: 2.5, homerunDelaySec: 1.6, retrySkipsStart: false },
   spriteGrid: { w: 32, h: 44 }, // ドット絵の升目（縦横）

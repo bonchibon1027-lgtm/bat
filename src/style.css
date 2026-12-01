@@ -211,7 +211,7 @@ html, body {
 .story[hidden] { display: none; }
 .story-bg { position: absolute; inset: 0; }
 .story-bg-name { position: absolute; top: 12px; left: 14px; font-size: 13px; opacity: 0.8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.slot { position: absolute; bottom: 30%; width: min(52vw, 66vh); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
+.slot { position: absolute; bottom: 30%; /* 実際の位置は ui.js が会話枠の上端に合わせる */ width: min(52vw, 66vh); opacity: 0; transition: opacity 0.3s, filter 0.3s; }
 .slot.in { opacity: 1; }
 .slot.dim { filter: brightness(0.5); }
 .slot.left { left: 2%; } .slot.center { left: 50%; transform: translateX(-50%); } .slot.right { right: 2%; }
@@ -278,3 +278,14 @@ html, body {
 .story-cg-name { position: absolute; top: 40%; width: 100%; text-align: center; opacity: 0.6; }
 .talk-face .sprite-art.real { width: 128px; left: -32px; transform: none; }
 .sprite-art.real { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); }
+
+.story-screen.solid { background: rgba(10, 22, 48, 0.97); }
+.story-result .rank.win { color: #FFD54A; text-shadow: 0 0 18px rgba(255, 213, 74, 0.6); animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.story-result .rank.lose { color: #90A4AE; font-size: 48px; }
+.story-result .total { font-size: 34px; margin: 4px 0 10px; }
+.story-cond-title { margin-top: 14px; font-size: 14px; opacity: 0.8; }
+.cond-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.cond-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-weight: 700; }
+.cond-list li.ok { background: rgba(105, 240, 174, 0.18); } .cond-list li.ok span { color: #69F0AE; }
+.cond-list li.ng { background: rgba(255, 82, 82, 0.16); } .cond-list li.ng span { color: #FF8A80; }
+.stats .boom { color: #FF7043; font-weight: 800; }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseScript, parseCond } from '../src/story/parser.js';
-import { createRunner, checkCond } from '../src/story/engine.js';
+import { createRunner, checkCond, condRows } from '../src/story/engine.js';
 
 const sample = readFileSync(new URL('../docs/story-sample.md', import.meta.url), 'utf8');
 
@@ -136,5 +136,14 @@ describe('CG command', () => {
     const names = new Set(s.chapters.flatMap((c) => c.cmds).filter((c) => c.op === 'cg' && c.name).map((c) => c.name));
     expect(names.size).toBe(4);
     names.forEach((n) => expect(() => readFileSync(new URL(`../public/story/cg/${n}.webp`, import.meta.url))).not.toThrow());
+  });
+});
+
+describe('clear condition text', () => {
+  it('reads conditions in plain words', () => {
+    const c = parseCond('得点>=400 かつ ミス<=3 かつ ホームラン>=1 かつ 最大コンボ>=5');
+    expect(condRows(c, { score: 600, misses: 4, homeRuns: 2, maxCombo: 7 }).map((r) => [r.text, r.ok])).toEqual([
+      ['得点 400 点以上', true], ['ミス 3 回以下', false], ['ホームラン 1 本以上', true], ['最大コンボ 5 連続以上', true],
+    ]);
   });
 });

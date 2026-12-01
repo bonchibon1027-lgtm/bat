@@ -13,7 +13,11 @@ export function checkCond(cond, summary) {
 // フラグの条件（{ name, cmp, value }）を満たすか
 export const flagOk = (flags, c) => CMP[c.cmp](Number(flags[c.name]) || 0, c.value);
 
-export const condText = (cond) => cond.map((c) => `${STORY.condLabels[c.key]} ${c.op} ${c.value}`).join(' かつ ');
+// 条件を人が読む文にする（例：得点 400 点以上）
+export const condLine = (c) => `${STORY.condLabels[c.key]} ${c.value}${STORY.condUnits[c.key] ? ` ${STORY.condUnits[c.key]}` : ''}${STORY.condOps[c.op]}`;
+export const condText = (cond) => cond.map(condLine).join(' かつ ');
+// 条件ごとの結果：[{ text, ok, actual }]
+export const condRows = (cond, summary) => cond.map((c) => ({ text: condLine(c), ok: CMP[c.op](summary[c.key] ?? 0, c.value), actual: summary[c.key] ?? 0, unit: STORY.condUnits[c.key] ?? '' }));
 
 // chapter: parseScript の章 / flags: 記録済みのフラグ（書き換える）
 export function createRunner(chapter, flags = {}) {

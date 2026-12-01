@@ -1,7 +1,7 @@
 // ストーリーモード全体の流れ：章の選択 → 会話 → 試合 → 結果 → 次の会話。台本の貼り付けもここ
 import { STORY } from '../config/story.js';
 import { parseScript } from './parser.js';
-import { createRunner, checkCond, condText, flagOk } from './engine.js';
+import { createRunner, checkCond, condRows, flagOk } from './engine.js';
 import { createTalkOverlay } from './talkOverlay.js';
 import { attachMatchTalk } from './matchTalk.js';
 import { createStoryUi } from './ui.js';
@@ -24,6 +24,7 @@ export function createStoryFlow(ctx) {
   root.append(stageBox, screen);
 
   let script = null;
+  let curBg = null; // いまの会話の背景の名前（試合のあとに環境音を戻すため）
   let progress = read(S.progress, { cleared: [], flags: {} });
   progress.endings = progress.endings ?? [];
 
@@ -38,6 +39,8 @@ export function createStoryFlow(ctx) {
   // 章の選択画面（台本に誤りがあれば、行番号つきで表示）
   function select() {
     load();
+    ctx.bgm.stopAmbient();
+    ctx.bgm.play('停止');
     stageBox.innerHTML = '';
     root.hidden = false;
     ctx.setActors(false);
@@ -60,7 +63,7 @@ export function createStoryFlow(ctx) {
     c.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.ch != null) { ctx.unlock(); ctx.preloadBgm(); play(script.chapters[Number(b.dataset.ch)]); }
+      if (b.dataset.ch != null) { ctx.unlock(); ctx.bgm.preload(); play(script.chapters[Number(b.dataset.ch)]); }
       else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
       else if (b.dataset.act === 'paste') paste();
       else if (b.dataset.act === 'endings') endingList();
@@ -125,17 +128,21 @@ export function createStoryFlow(ctx) {
     return ch ? { jersey: ch.jersey, helmet: ch.helmet, skin: ch.skin } : undefined;
   };
 
-  // 試合の結果カード：クリア／ざんねん。選んだ内容（'retry' | 'next'）を返す
+  // 試合の結果カード：クリア／ざんねん・得点・成績・クリア条件ごとの結果。選んだ内容（'retry' | 'next'）を返す
   function matchCard(cmd, summary, win) {
     return new Promise((resolve) => {
-      const rows = [`得点 ${summary.score}`, `ホームラン ${summary.homeRuns}`, `最大コンボ ${summary.maxCombo}`, summary.cause ? '爆弾を打ってしまった！' : ''].filter(Boolean);
+      const rows = condRows(cmd.cond, summary).map((r) => `<li class="${r.ok ? 'ok' : 'ng'}"><span>${r.ok ? '✓' : '✗'} ${esc(r.text)}</span><b>${r.actual}${r.unit ? ` ${r.unit}` : ''}</b></li>`).join('');
       const c = card(`
-        <div class="mode-name">${win ? 'クリア！' : 'ざんねん…'}</div>
-        <ul class="stats">${rows.map((r) => `<li>${r}</li>`).join('')}</ul>
-        ${cmd.cond.length ? `<div class="story-cond">条件：${condText(cmd.cond)}</div>` : ''}
+        <div class="mode-name">試合結果</div>
+        <div class="rank ${win ? 'win' : 'lose'}">${win ? 'クリア！' : 'ざんねん…'}</div>
+        <div class="total">${summary.score} 点</div>
+        <ul class="stats"><li>ホームラン <b>${summary.homeRuns}</b> 本</li><li>最大コンボ <b>${summary.maxCombo}</b></li>${summary.cause ? '<li class="boom">爆弾を打ってしまった！</li>' : ''}</ul>
+        ${rows ? `<div class="story-cond-title">クリア条件</div><ul class="cond-list">${rows}</ul>` : ''}
         <div class="actions">${!win && cmd.retry ? '<button class="btn" data-act="retry">もう一度</button>' : ''}
           <button class="btn ${!win && cmd.retry ? 'ghost' : ''}" data-act="next">${!win && cmd.retry ? 'あきらめる' : 'つづける'}</button></div>`);
-      c.onclick = (e) => { const a = e.target.closest('button')?.dataset.act; if (a) resolve(a); };
+      screen.classList.add('solid');
+      c.classList.add('story-result');
+      c.onclick = (e) => { const a = e.target.closest('button')?.dataset.act; if (a) { screen.classList.remove('solid'); resolve(a); } };
     });
   }
 
@@ -155,6 +162,8 @@ export function createStoryFlow(ctx) {
       ui.setVisible(false);
       screen.hidden = true;
       root.hidden = true;
+      ctx.bgm.stopAmbient();
+      ctx.setActors(true); // 試合中は、打者と投手（バッセンならマシン）を見せる
       const hero = Object.values(script.characters).find((c) => c.hero)?.id;
       const talk = buildTalk(cmd);
       let hook = null;
@@ -172,6 +181,7 @@ export function createStoryFlow(ctx) {
       const choice = await matchCard(cmd, summary, win);
       screen.hidden = true;
       if (choice === 'retry') { continue; }
+      ctx.bgm.setAmbient(curBg); // 会話にもどる：背景の環境音を戻す
       ui.setVisible(true);
       runner.matchDone(win);
       return;
@@ -199,14 +209,14 @@ export function createStoryFlow(ctx) {
       if (cmd.op === 'end') return finish(cmd.cleared);
       if (cmd.op === 'say') await ui.say(cmd.who, cmd.text, cmd.expr);
       else if (cmd.op === 'cg') ui.setCg(cmd.name);
-      else if (cmd.op === 'bg') { ui.setCg(null); ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); }
+      else if (cmd.op === 'bg') { curBg = cmd.name; ui.setCg(null); ctx.setStage(STORY.stages[cmd.name] ?? null); ui.setBg(cmd.name, Boolean(STORY.stages[cmd.name])); ctx.bgm.setAmbient(cmd.name); }
       else if (cmd.op === 'show') ui.show(cmd.pos, cmd.id, cmd.expr);
       else if (cmd.op === 'expr') ui.setExpr(cmd.pos, cmd.expr);
       else if (cmd.op === 'hide') ui.hide(cmd.pos);
       else if (cmd.op === 'fadeOut') await ui.fade(true);
       else if (cmd.op === 'fadeIn') await ui.fade(false);
       else if (cmd.op === 'wait') await ui.wait(cmd.sec);
-      else if (cmd.op === 'bgm') ctx.bgm(cmd.name);
+      else if (cmd.op === 'bgm') ctx.bgm.play(cmd.name);
       else if (cmd.op === 'se') ctx.playSe(cmd.name);
       else if (cmd.op === 'ending') await endingCard(cmd.id);
       else if (cmd.op === 'choice') runner.choose(await ui.choose(cmd.options));
