@@ -16,6 +16,7 @@ export const CREDITS = [
   { use: "ストーリー BGM（切ない）", title: "Emotional piano loop", author: "LifeDisarmoniA", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/emotional-piano-loop", changes: "mp3 化・音量調整" },
   { use: "ストーリー BGM（決戦）", title: "Great Boss", author: "Pro Sensory", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/great-boss", changes: "mp3 化" },
   { use: "ストーリー BGM（幸せ）", title: "Love Song [instrumental]", author: "iftx1722", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/love-song-instrumental", changes: "mp3 化" },
+  { use: "ストーリー BGM（穏やか）", title: "Calm Piano 1 (Vaporware)", author: "The Cynic Project", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", url: "https://opengameart.org/content/calm-piano-1-vaporware", changes: "mp3 化" },
 ];
 
 export const CREDITS_OTHER = [

@@ -178,13 +178,14 @@ describe('ending descriptions and sound loop', () => {
   it('every ending has a description in Sora\'s voice', () => {
     Object.values(s.endings).forEach((e) => expect(e.desc.length).toBeGreaterThan(20));
   });
-  it('the fireworks ending uses the last-battle BGM and loops the fireworks', () => {
+  it('the fireworks ending uses a calm BGM and loops the fireworks; the last battle uses the old ending BGM', () => {
     const ch = s.chapters[3];
     const i = ch.cmds.findIndex((c) => c.op === 'ending' && c.id === 'end_grand');
     const before = ch.cmds.slice(0, i);
     const bgm = before.filter((c) => c.op === 'bgm').pop();
     const loop = before.filter((c) => c.op === 'seLoop').pop();
-    expect(bgm.name).toBe('決戦');
+    expect(bgm.name).toBe('穏やか');
+    expect(ch.cmds.find((c) => c.op === 'match' && c.id === 'g5').bgm).toBe('幸せ');
     expect(loop.name).toBe('花火');
   });
   it('no cheer or sigh sound plays right after a win or at the locker line', () => {

@@ -33,3 +33,4 @@
 | 切ない | [Emotional piano loop](https://opengameart.org/content/emotional-piano-loop) | LifeDisarmoniA | CC0（mp3 化・音量調整） |
 | 決戦 | [Great Boss](https://opengameart.org/content/great-boss) | Pro Sensory | CC0（mp3 化） |
 | 幸せ | [Love Song [instrumental]](https://opengameart.org/content/love-song-instrumental) | iftx1722 | CC0（mp3 化） |
+| 穏やか | [Calm Piano 1 (Vaporware)](https://opengameart.org/content/calm-piano-1-vaporware) | The Cynic Project | CC0（mp3 化） |

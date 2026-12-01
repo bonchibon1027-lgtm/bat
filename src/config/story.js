@@ -26,7 +26,7 @@ export const STORY = {
     dir: 'audio/story/',
     tracks: {
       日常: { file: 'daily', vol: 0.30 }, 切ない: { file: 'sad', vol: 0.34 }, 決戦: { file: 'boss', vol: 0.26 },
-      幸せ: { file: 'warm', vol: 0.30 }, 試合: { file: null, vol: null },
+      幸せ: { file: 'warm', vol: 0.30 }, 穏やか: { file: 'calm', vol: 0.34 }, 試合: { file: null, vol: null },
     },
   },
   // 会話の効果音（合成）：文字が出るピコピコ音と、タップで送るときのピ。話す人ごとに音の高さが変わる
