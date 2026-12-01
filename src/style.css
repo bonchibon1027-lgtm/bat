@@ -336,3 +336,5 @@ html, body {
 .end-desc { font-size: 15px; line-height: 1.9; font-style: italic; opacity: 0.92; margin: 8px 6px 4px; }
 .end-row .end-desc { font-size: 13px; line-height: 1.7; margin: 4px 0 0; font-style: italic; opacity: 0.85; font-weight: 500; }
 .story-loading { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-weight: 800; opacity: 0.85; z-index: 4; animation: blink 1s ease-in-out infinite; }
+.story-screen.light { background: rgba(10, 22, 48, 0.12); }
+.story-screen.light .story-card { background: rgba(14, 30, 64, 0.82); }

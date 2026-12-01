@@ -49,7 +49,8 @@ export function createCards({ card, screen, getScript, getProgress, save, playSe
         <div class="story-cond">${got} / ${total}</div>
         ${isNew && got === total ? '<div class="end-complete">★ 全エンディング COMPLETE ★</div>' : ''}
         <div class="actions"><button class="btn">つづける</button></div>`);
-      c.onclick = (ev) => { if (ev.target.closest('button')) { screen.hidden = true; resolve(); } };
+      screen.classList.add('light'); // 一枚絵がまわりに見えるよう、背景を薄く
+      c.onclick = (ev) => { if (ev.target.closest('button')) { screen.classList.remove('light'); screen.hidden = true; resolve(); } };
     });
   }
 

@@ -135,9 +135,9 @@ describe('CG command', () => {
   it('every CG used in the shipped scenario has an image file', () => {
     const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
     const names = new Set(s.chapters.flatMap((c) => c.cmds).filter((c) => c.op === 'cg' && c.name).map((c) => c.name));
-    // ED_（エンディングの一枚絵）は、絵が届くまでは出さない。それ以外は、かならず絵のファイルがある
-    const fixed = [...names].filter((n) => !n.startsWith('ED_'));
-    expect(fixed.length).toBe(4);
+    // ED_（エンディングの一枚絵）も含め、使う絵はすべてファイルがある
+    const fixed = [...names];
+    expect(fixed.length).toBe(11);
     fixed.forEach((n) => expect(() => readFileSync(new URL(`../public/story/cg/${n}.webp`, import.meta.url))).not.toThrow());
   });
 });

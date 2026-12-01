@@ -326,3 +326,6 @@
 
 ## v39：エンディングの一枚絵（4 枚）
 - ED_end_daigo（未読のメッセージ）・ED_end_riku（宿敵は仲間になる）・ED_bitter（静かなロッカー）・ED_bitter_a（鉛筆の二文字）の絵を取り込んだ。残り：ED_bad・ED_bad_daigo・ED_end_happy
+
+## v40：エンディングの一枚絵（残りの 3 枚）
+- ED_bad・ED_bad_daigo・ED_end_happy を取り込み、9 つのエンディングすべてに一枚絵がそろった（河原の報告と全員エンディングは、先にあった絵）
