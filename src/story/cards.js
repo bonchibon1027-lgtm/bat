@@ -7,31 +7,38 @@ const descHtml = (d) => esc(d).replace(/\\n/g, '<br>');
 export const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 // card(html): カードを出して要素を返す / screen: カードを載せる板 / getScript()・getProgress(): いまの台本・進行 / save(): 進行の保存
-export function createCards({ card, screen, getScript, getProgress, save }) {
+export function createCards({ card, screen, getScript, getProgress, save, playSe }) {
   // エンディング一覧：見たものは名前、まだのものはヒント
-  function endingList(onBack) {
+  // onPlay：開発者用。渡すと、各エンディングの行をタップして、そのエンディングを直接見られる
+  function endingList(onBack, onPlay = null) {
     const script = getScript();
     const seen = getProgress().endings;
     const all = Object.values(script.endings);
     const got = all.filter((e) => seen.includes(e.id)).length;
+    const dev = onPlay ? (e) => ` data-play="${e.id}"` : () => '';
     const rows = all.map((e, i) => (seen.includes(e.id)
-      ? `<div class="end-row got"><b>${i + 1}. ${esc(e.name)}</b>${e.desc ? `<p class="end-desc">${descHtml(e.desc)}</p>` : ''}</div>`
-      : `<div class="end-row"><b>${i + 1}. ？？？</b><small>ヒント：${esc(e.hint)}</small></div>`)).join('');
+      ? `<div class="end-row got"${dev(e)}><b>${i + 1}. ${esc(e.name)}</b>${e.desc ? `<p class="end-desc">${descHtml(e.desc)}</p>` : ''}</div>`
+      : `<div class="end-row"${dev(e)}><b>${i + 1}. ？？？</b><small>ヒント：${esc(e.hint)}</small>${onPlay ? `<small class="dev-id">開発者：タップで「${esc(e.name)}」を見る</small>` : ''}</div>`)).join('');
     const c = card(`
       <div class="mode-name">エンディング ${got} / ${all.length}</div>
       ${got === all.length && all.length ? '<div class="end-complete">★ COMPLETE ★</div>' : ''}
       <div class="story-list">${rows || '<p>エンディングがありません。</p>'}</div>
       <div class="actions"><button class="btn ghost" data-act="back">もどる</button></div>`);
-    c.onclick = (e) => { if (e.target.closest('button')) onBack(); };
+    c.onclick = (e) => {
+      if (e.target.closest('button')) { onBack(); return; }
+      const row = e.target.closest('[data-play]');
+      if (row && onPlay) onPlay(row.dataset.play);
+    };
   }
 
   // エンディングに着いた：名前を出して記録する（ムービーでも記録する）。最後の 1 つなら COMPLETE
-  function endingCard(id) {
+  function endingCard(id, record = true) {
     const script = getScript();
     const progress = getProgress();
     const e = script.endings[id];
-    const isNew = !progress.endings.includes(id);
+    const isNew = record && !progress.endings.includes(id);
     if (isNew) { progress.endings.push(id); save(); }
+    if (isNew) playSe('記録');
     const total = Object.keys(script.endings).length;
     const got = progress.endings.filter((x) => script.endings[x]).length;
     return new Promise((resolve) => {
@@ -48,6 +55,8 @@ export function createCards({ card, screen, getScript, getProgress, save }) {
 
   // 初めてストーリーをクリアしたとき：おめでとう＋ムービーの案内
   function gameClear() {
+    playSe('記録');
+    playSe('花火');
     return new Promise((resolve) => {
       const c = card(`
         <div class="mode-name">${esc(STORY.title)}</div>
@@ -61,6 +70,7 @@ export function createCards({ card, screen, getScript, getProgress, save }) {
 
   // 試合の結果カード：クリア／ざんねん・得点・成績・クリア条件ごとの結果。選んだ内容（'retry' | 'next'）を返す
   function matchCard(cmd, summary, win) {
+    if (win) playSe('決定'); // クリアのジングル（残念なときは鳴らさない）
     return new Promise((resolve) => {
       const rows = condRows(cmd.cond, summary).map((r) => `<li class="${r.ok ? 'ok' : 'ng'}"><span>${r.ok ? '✓' : '✗'} ${esc(r.text)}</span><b>${r.actual}${r.unit ? ` ${r.unit}` : ''}</b></li>`).join('');
       const c = card(`

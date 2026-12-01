@@ -1,10 +1,10 @@
 // キャラの立ち絵：ドット絵（升目に色を置いた小さな絵）を自動で描く。
 // public/story/chars/<立ち絵>_<表情>.png があれば、そちらを優先して使う（自分で描いたドット絵に差し替えられる）
 import { STORY } from '../config/story.js';
+import { loadImage, spriteUrl } from './assets.js';
 
 const G = STORY.spriteGrid;
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const base = import.meta.env?.BASE_URL ?? './';
 
 function paint(ctx, ch, expr) {
   const col = { ...STORY.defaultColors, ...Object.fromEntries(Object.entries(ch).filter(([k, v]) => v && ['jersey', 'helmet', 'skin'].includes(k))) };
@@ -29,19 +29,6 @@ function paint(ctx, ch, expr) {
   else { px(cx - 6, eyeY, 3, 3, eye); px(cx + 3, eyeY, 3, 3, eye); px(cx - 2, 25, 4, 1, '#7F1D1D'); }
 }
 
-const images = new Map(); // url → 読み込んだ絵（null は「ファイルがない」）
-
-// 絵を読み込む（結果は覚えておく）。なければ null
-function load(url) {
-  if (images.has(url)) return Promise.resolve(images.get(url));
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => { images.set(url, img); resolve(img); };
-    img.onerror = () => { images.set(url, null); resolve(null); };
-    img.src = url;
-  });
-}
-
 // 立ち絵の <canvas> を作る（表情を変えるときは set(表情)）。
 // 表情の絵がなければ「通常」の絵、それもなければ自動のドット絵
 export function createSprite(ch, expr = '通常') {
@@ -53,7 +40,7 @@ export function createSprite(ch, expr = '通常') {
   async function set(e) {
     const mine = ++token;
     for (const name of e === '通常' ? ['通常'] : [e, '通常']) {
-      const img = await load(`${base}${STORY.chars.dir}${ch.sprite}_${name}.png`);
+      const img = await loadImage(spriteUrl(ch.sprite, name));
       if (mine !== token) return;
       if (img) {
         // 用意された絵は、その大きさのまま使う（縦横比も絵に合わせる）

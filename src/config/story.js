@@ -14,7 +14,7 @@ export const STORY = {
   ambient: { mult: 0.5, hitName: 'hit', hitVol: 0.07, hitEverySec: [1.8, 3.8], hitRate: 0.08, hitStages: ['バッセン'], skipStages: ['球場'] }, // 球場は、観客のざわめきが「歓声」に聞こえるので、会話中は流さない
   condLabels: { score: '得点', homeRuns: 'ホームラン', maxCombo: '最大コンボ', misses: 'ミス', pitches: '球数' },
   // SE の名前 → 音ファイル（public/audio）。ここにない名前は、ファイル名としてそのまま探す
-  se: { 歓声: 'cheer_big', 小さな歓声: 'cheer_small', 拍手: 'applause', ため息: 'groan', クリック: 'click', 決定: 'result', 花火: 'firework1' },
+  se: { 歓声: 'cheer_big', 小さな歓声: 'cheer_small', 拍手: 'applause', ため息: 'groan', クリック: 'click', 決定: 'result', 記録: 'record', 花火: 'firework1' },
   seVol: 0.6,
   positions: { 左: 'left', 中: 'center', 右: 'right' },
   // 表情ごとの描き分け用の既定リスト（台本の「表情:」で上書き）
@@ -40,7 +40,8 @@ export const STORY = {
   textCps: 36,        // 1 秒あたりの表示文字数
   autoWaitSec: 1.4,   // オートで次へ進むまでの待ち（文字が出きってから）
   skipEverySec: 0.07, // スキップ中の 1 行ごとの間
-  fadeSec: 0.6,
+  fadeSec: 0.6, fadeSkipSec: 0.1, // 暗転・明転の長さ（スキップ中は短く）
+  loadingShowSec: 0.25, loadingMaxSec: 4, // 章の画像が読み込み中のとき「読み込み中…」を出すまでの秒 / 待つ上限
   mobileMaxSprites: 2, // スマホの縦画面で同時に出す立ち絵の数（話した人が現れる）
   slotOverlapPx: 4, // 立ち絵の足もとを、会話枠の中へ少し重ねる（隙間をなくす）
   // 試合中の会話（オーバーレイ）

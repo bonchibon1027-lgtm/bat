@@ -194,3 +194,21 @@ describe('ending descriptions and sound loop', () => {
     expect(text).not.toContain('SE: ため息');
   });
 });
+
+describe('jumping to an ending label (developer view)', () => {
+  const s = parseScript(readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8'));
+  it('every ending id is a label that reaches its own ending card', () => {
+    Object.keys(s.endings).forEach((id) => {
+      const ch = s.chapters.find((c) => id in c.labels);
+      expect(ch, id).toBeTruthy();
+      const r = createRunner(ch, {}, id);
+      let hit = null;
+      for (let n = 0; n < 500 && !hit; n++) {
+        const c = r.next();
+        if (c.op === 'ending') hit = c.id;
+        if (c.op === 'end') break;
+      }
+      expect(hit).toBe(id);
+    });
+  });
+});

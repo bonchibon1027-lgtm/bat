@@ -1,6 +1,7 @@
 // ストーリーの会話画面（DOM）：背景・ドットの立ち絵・名前欄・文字送り・選択肢・Auto/Skip/Log/Title
 import { STORY } from '../config/story.js';
 import { createSprite } from './sprites.js';
+import { loadFirst, bgUrls, cgUrls } from './assets.js';
 
 const el = (tag, cls, parent) => {
   const e = document.createElement(tag);
@@ -8,8 +9,6 @@ const el = (tag, cls, parent) => {
   if (parent) parent.appendChild(e);
   return e;
 };
-const base = import.meta.env?.BASE_URL ?? './';
-const missingBg = new Set();
 const sleep = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
 
 // 会話の画面を作る。callbacks: { onTitle } 。返す値のメソッドは、すべて「終わったら解決する Promise」
@@ -23,6 +22,9 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
   const cg = el('div', 'story-cg', box);
   const cgName = el('div', 'story-cg-name', cg);
   const fade = el('div', 'story-fade', box);
+  const loadingEl = el('div', 'story-loading', box);
+  loadingEl.textContent = '読み込み中…';
+  loadingEl.hidden = true;
   const dlg = el('div', 'dlg', box);
   const nameTag = el('div', 'dlg-name', dlg);
   const textEl = el('div', 'dlg-text', dlg);
@@ -95,22 +97,13 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
         plain.style.background = `linear-gradient(${a}, ${b2})`;
         plainName.textContent = bgDefs[name] ? `${name}（${bgDefs[name]}）` : name;
       }
-      // 用意された背景の絵があれば、それを使う（舞台の名前でも絵を優先する）
-      const tryLoad = (i) => {
-        if (i >= STORY.bg.exts.length) return;
-        const url = `${base}${STORY.bg.dir}${encodeURIComponent(name)}.${STORY.bg.exts[i]}`;
-        if (missingBg.has(url)) { tryLoad(i + 1); return; }
-        const img = new Image();
-        img.onload = () => {
-          if (plain.dataset.name !== name) return;
-          plain.hidden = false;
-          plain.style.background = `center / cover no-repeat url("${url}")`;
-          plainName.textContent = '';
-        };
-        img.onerror = () => { missingBg.add(url); tryLoad(i + 1); };
-        img.src = url;
-      };
-      tryLoad(0);
+      // 用意された背景の絵があれば、それを使う（舞台の名前でも絵を優先する。先に読み込んであれば、すぐ出る）
+      loadFirst(bgUrls(name)).then((hit) => {
+        if (!hit || plain.dataset.name !== name) return;
+        plain.hidden = false;
+        plain.style.background = `center / cover no-repeat url("${hit.url}")`;
+        plainName.textContent = '';
+      });
     },
     // 一枚絵：画面いっぱいに重ねる（null で消す）。絵のファイルがなければ、名前だけ出す
     setCg(name) {
@@ -119,15 +112,11 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
       cg.dataset.name = name;
       cg.style.background = '';
       cgName.textContent = name;
-      const tryLoad = (i) => {
-        if (i >= STORY.cg.exts.length) return;
-        const url = `${base}${STORY.cg.dir}${encodeURIComponent(name)}.${STORY.cg.exts[i]}`;
-        const img = new Image();
-        img.onload = () => { if (cg.dataset.name === name) { cg.style.background = `center / cover no-repeat url("${url}")`; cgName.textContent = ''; } };
-        img.onerror = () => tryLoad(i + 1);
-        img.src = url;
-      };
-      tryLoad(0);
+      loadFirst(cgUrls(name)).then((hit) => {
+        if (!hit || cg.dataset.name !== name) return;
+        cg.style.background = `center / cover no-repeat url("${hit.url}")`;
+        cgName.textContent = '';
+      });
     },
     show(pos, id, expr) {
       const s = slots[pos];
@@ -140,7 +129,9 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
     },
     setExpr(pos, expr) { slots[pos].sprite?.set(expr); },
     hide(pos) { slots[pos].el.innerHTML = ''; slots[pos].id = null; layout(); },
-    async fade(out) { fade.classList.toggle('on', out); await sleep(STORY.fadeSec); },
+    async fade(out) { fade.classList.toggle('on', out); await sleep(skip ? STORY.fadeSkipSec : STORY.fadeSec); },
+    // 画像の読み込みが長引くときの表示
+    setLoading(v) { loadingEl.hidden = !v; },
     wait: (sec) => sleep(skip ? 0 : sec),
     // 1 行をしゃべらせる。文字を 1 つずつ出し、タップで全部出す→もう一度タップで次へ
     async say(who, text, expr) {
@@ -179,7 +170,7 @@ export function createStoryUi(root, characters, bgDefs, { onTitle, sfx, badge = 
     },
     // 選択肢：選んだ番号を返す
     choose(options) {
-      skip = false;
+      // スキップ中でも、選択肢の前では止まる。選んだあとは、スキップをつづける
       choices.innerHTML = '';
       choices.hidden = false;
       return new Promise((resolve) => {

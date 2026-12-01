@@ -6,9 +6,11 @@ import { createCards, esc } from './cards.js';
 import { createTalkOverlay } from './talkOverlay.js';
 import { attachMatchTalk } from './matchTalk.js';
 import { createStoryUi } from './ui.js';
+import { preload } from './assets.js';
 import defaultScript from './scenario.txt?raw';
 
 const S = STORY.storage;
+const DEV = new URLSearchParams(location.search).get('dev') === '1'; // ?dev=1：開発者用（エンディング一覧からワンタップで各エンディングを見られる）
 const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 保存できなくても続行 */ } };
 
@@ -31,7 +33,7 @@ export function createStoryFlow(ctx) {
   const load = () => { script = parseScript(defaultScript); };
   const card = (html) => { screen.hidden = false; screen.innerHTML = `<div class="card story-card">${html}</div>`; return screen.firstChild; };
 
-  const cards = createCards({ card, screen, getScript: () => script, getProgress: () => progress, save: () => write(S.progress, progress) });
+  const cards = createCards({ card, screen, getScript: () => script, getProgress: () => progress, save: () => write(S.progress, progress), playSe: (n) => ctx.playSe(n) });
   const lastNo = () => Math.max(...script.chapters.map((c) => c.no));
   const movieOpen = () => progress.gameCleared || script.chapters.every((c) => progress.cleared.includes(c.no));
 
@@ -48,6 +50,7 @@ export function createStoryFlow(ctx) {
     stageBox.innerHTML = '';
     root.hidden = false;
     ctx.setActors(false);
+    preload(script, script.chapters); // 立ち絵・背景・一枚絵を、あらかじめ読み込んでおく
     const errors = script.errors.length
       ? `<div class="story-errors"><b>台本に誤りがあります</b>${script.errors.map((e) => `<div>${e.line} 行目：${esc(e.msg)}</div>`).join('')}</div>`
       : '';
@@ -69,7 +72,7 @@ export function createStoryFlow(ctx) {
       if (!b || b.disabled) return;
       if (b.dataset.ch != null) { ctx.unlock(); ctx.bgm.preload(); play(script.chapters[Number(b.dataset.ch)]); }
       else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
-      else if (b.dataset.act === 'endings') cards.endingList(select);
+      else if (b.dataset.act === 'endings') cards.endingList(select, DEV ? devPlay : null);
       else if (b.dataset.act === 'movie') { ctx.unlock(); ctx.bgm.preload(); playMovie(); }
     };
   }
@@ -123,10 +126,18 @@ export function createStoryFlow(ctx) {
   }
 
   // 1 つの章を最後まで進める。movie の間は、試合を飛ばして（勝ち扱い）、選択肢だけで進める。'cleared' | 'done' | 'quit' を返す
-  async function runChapter(chapter, { movie = false, flags }) {
+  async function runChapter(chapter, { movie = false, flags, startLabel = null, record = true }) {
     screen.hidden = true;
     const ui = createStoryUi(stageBox, script.characters, script.bgDefs, { onTitle: () => { close(); ctx.showTitle(); }, sfx: ctx.bgm, badge: movie ? 'MOVIE' : null });
-    const runner = createRunner(chapter, flags);
+    const runner = createRunner(chapter, flags, startLabel);
+    // この章の画像を先に読み込む（長引くときだけ「読み込み中…」。上限を過ぎたら先へ進む）
+    const timer = setTimeout(() => ui.setLoading(true), STORY.loadingShowSec * 1000);
+    await preload(script, [chapter], STORY.loadingMaxSec * 1000);
+    clearTimeout(timer);
+    ui.setLoading(false);
+    const next = script.chapters.find((c) => c.no === chapter.no + 1);
+    if (next) preload(script, [next]); // 次の章も、裏で読み込んでおく
+    if (startLabel) { ctx.setStage('stadium'); ui.setBg('球場', true); } // 開発者のジャンプ：背景は球場から
     for (;;) {
       if (!ui.alive) return 'quit';
       const cmd = runner.next();
@@ -143,7 +154,7 @@ export function createStoryFlow(ctx) {
       else if (cmd.op === 'bgm') ctx.bgm.play(cmd.name);
       else if (cmd.op === 'se') ctx.playSe(cmd.name);
       else if (cmd.op === 'seLoop') { if (cmd.name === '停止') ctx.bgm.stopLoop(); else ctx.bgm.loopSe(cmd.name); }
-      else if (cmd.op === 'ending') await cards.endingCard(cmd.id);
+      else if (cmd.op === 'ending') await cards.endingCard(cmd.id, record);
       else if (cmd.op === 'choice') runner.choose(await ui.choose(cmd.options));
       else if (cmd.op === 'match') { if (movie) runner.matchDone(true); else await runMatch(cmd, runner, ui); }
     }
@@ -171,6 +182,16 @@ export function createStoryFlow(ctx) {
   }
 
   // ムービー：第 1 章から最後まで、試合を飛ばして選択肢だけで進める（フラグは、ムービーの中だけのもの）
+  // 開発者用：エンディング id（= 台本のラベル名）の場面を、すぐに見る。記録はしない
+  async function devPlay(id) {
+    const chapter = script.chapters.find((c) => id in c.labels);
+    if (!chapter) return;
+    ctx.unlock();
+    ctx.bgm.preload();
+    if ((await runChapter(chapter, { movie: true, flags: {}, startLabel: id, record: false })) === 'quit') return;
+    select();
+  }
+
   async function playMovie() {
     const flags = {};
     for (const chapter of script.chapters) {

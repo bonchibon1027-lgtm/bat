@@ -20,8 +20,9 @@ export const condText = (cond) => cond.map(condLine).join(' かつ ');
 export const condRows = (cond, summary) => cond.map((c) => ({ text: condLine(c), ok: CMP[c.op](summary[c.key] ?? 0, c.value), actual: summary[c.key] ?? 0, unit: STORY.condUnits[c.key] ?? '' }));
 
 // chapter: parseScript の章 / flags: 記録済みのフラグ（書き換える）
-export function createRunner(chapter, flags = {}) {
-  let pc = 0;
+// startLabel：途中のラベルから始める（開発者用のエンディング確認）
+export function createRunner(chapter, flags = {}, startLabel = null) {
+  let pc = startLabel ? chapter.labels[startLabel] : 0;
   let waiting = null; // 選択肢・試合の答えを待っている命令
   const goto = (label) => { pc = chapter.labels[label]; };
 
