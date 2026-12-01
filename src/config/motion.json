@@ -1,0 +1,750 @@
+{
+ "pitcher": {
+  "_comment": "投手（右投げ）。角度は度、drop（腰を下げる量）だけメートル。投手のローカル座標：前 = +z、本塁 = +x",
+  "phases": [
+   {
+    "name": "windup",
+    "duration": 0.5,
+    "ease": "inOut",
+    "pose": "windup"
+   },
+   {
+    "name": "stride",
+    "duration": 0.2,
+    "ease": "in",
+    "pose": "stride"
+   },
+   {
+    "name": "release",
+    "duration": 0.08,
+    "ease": "linear",
+    "pose": "release",
+    "event": "onRelease"
+   },
+   {
+    "name": "follow",
+    "duration": 0.3,
+    "ease": "out",
+    "pose": "follow"
+   },
+   {
+    "name": "recover",
+    "duration": 0.4,
+    "ease": "outBack",
+    "pose": "set"
+   }
+  ],
+  "poses": {
+   "set": {
+    "drop": 0,
+    "headYaw": 71.6,
+    "hipLz": 5.7,
+    "hipRz": -5.7,
+    "kneeL": 4.6,
+    "kneeR": 4.6,
+    "shLx": -22.9,
+    "shLz": -28.6,
+    "elL": -111.7,
+    "shRx": -22.9,
+    "shRz": 28.6,
+    "elRx": -111.7,
+    "pelvisYaw": 0,
+    "chestYaw": 0,
+    "spineX": 0,
+    "spineZ": 0,
+    "hipLx": 0,
+    "hipRx": 0,
+    "ankleL": 0,
+    "ankleR": 0,
+    "elRz": 0,
+    "headX": 0,
+    "wristRy": 0
+   },
+   "windup": {
+    "drop": 0.0,
+    "headYaw": 72,
+    "spineX": -8,
+    "spineZ": 6,
+    "hipLx": -80,
+    "kneeL": 95,
+    "ankleL": 25,
+    "hipLz": 5,
+    "hipRz": -6,
+    "kneeR": 12,
+    "shLx": -150,
+    "shLz": -10,
+    "elL": -55,
+    "shRx": -150,
+    "shRz": 10,
+    "elRx": -55
+   },
+   "stride": {
+    "drop": 0.1,
+    "headYaw": 40,
+    "pelvisYaw": 20,
+    "chestYaw": 5,
+    "spineX": 0,
+    "spineZ": -12,
+    "hipLx": -15,
+    "kneeL": 30,
+    "ankleL": 5,
+    "hipLz": 52,
+    "hipRx": 5,
+    "hipRz": -18,
+    "kneeR": 30,
+    "shLx": -10,
+    "shLz": 75,
+    "elL": -30,
+    "shRx": 0,
+    "shRz": -150,
+    "elRx": 0,
+    "elRz": -90
+   },
+   "release": {
+    "drop": 0.12,
+    "headYaw": 24,
+    "pelvisYaw": 40,
+    "chestYaw": 28,
+    "spineX": 15,
+    "spineZ": -18,
+    "hipLx": -12,
+    "kneeL": 25,
+    "hipLz": 55,
+    "hipRx": 12,
+    "hipRz": -20,
+    "kneeR": 40,
+    "shLx": -10,
+    "shLz": 40,
+    "elL": -75,
+    "shRx": -10,
+    "shRz": -210,
+    "elRx": 0,
+    "elRz": -35
+   },
+   "follow": {
+    "drop": 0.16,
+    "headYaw": 10,
+    "pelvisYaw": 50,
+    "chestYaw": 35,
+    "spineX": 30,
+    "spineZ": -20,
+    "hipLx": -18,
+    "kneeL": 30,
+    "hipLz": 50,
+    "hipRx": 40,
+    "hipRz": -15,
+    "kneeR": 80,
+    "shLx": -20,
+    "shLz": -5,
+    "elL": -105,
+    "shRx": -25,
+    "shRz": -300,
+    "elRx": 0,
+    "elRz": -15
+   }
+  },
+  "base": "set",
+  "chainDelayMs": {
+   "hips": 0,
+   "torso": 40,
+   "shoulders": 80,
+   "elbows": 90,
+   "wrists": 100
+  },
+  "groups": {
+   "hips": [
+    "drop",
+    "pelvisYaw",
+    "hipLx",
+    "hipLz",
+    "kneeL",
+    "ankleL",
+    "hipRx",
+    "hipRz",
+    "kneeR",
+    "ankleR"
+   ],
+   "torso": [
+    "spineX",
+    "spineZ",
+    "chestYaw",
+    "headYaw",
+    "headX"
+   ],
+   "shoulders": [
+    "shLx",
+    "shLz",
+    "shRx",
+    "shRz"
+   ],
+   "elbows": [
+    "elL",
+    "elRx",
+    "elRz"
+   ],
+   "wrists": [
+    "wristRy"
+   ]
+  },
+  "breath": {
+   "hz": 0.3,
+   "spineX": 1,
+   "drop": 0.004,
+   "fadeInSec": 0.3
+  },
+  "pitchTypes": {
+   "_comment": "球種ごとに、踏み込み〜リリースの時間の倍率と手首のひねり（度）。リリースまでの合計は 0.8 秒以内（ゲームのワインドアップ）",
+   "straight": {
+    "stride": 1.0,
+    "release": 0.8,
+    "wrist": 0
+   },
+   "curve": {
+    "stride": 1.0,
+    "release": 1.25,
+    "wrist": 35
+   },
+   "fork": {
+    "stride": 1.0,
+    "release": 1.15,
+    "wrist": -20
+   },
+   "wiggle": {
+    "stride": 1.0,
+    "release": 1.2,
+    "wrist": 25
+   }
+  },
+  "ballBackInHand": 0.5
+ },
+ "batter": {
+  "_comment": "打者（右打ち）。角度は度。hands（両手の握り）と shift（体重移動）は m、elbowL/elbowR（ひじを向ける方向）は向きの成分。打者のローカル座標：前 = +z（本塁）、+x = 投手側。yaw = バットの水平の向き（0 = 本塁、+90 = 投手、−90 = 捕手）、pitch = バットの仰角",
+  "base": "stance",
+  "linear": [
+   "hands",
+   "shift",
+   "elbowL",
+   "elbowR"
+  ],
+  "poses": {
+   "stance": {
+    "hands": [
+     -0.17,
+     1.4,
+     0.1
+    ],
+    "yaw": -137.5,
+    "pitch": 63.0,
+    "pelvis": 0.0,
+    "chest": -14.3,
+    "shift": 0,
+    "spineZ": 0.0,
+    "legs": [
+     -18.3,
+     34.4,
+     -18.3,
+     34.4,
+     0.0
+    ],
+    "elbowL": [
+     0.3,
+     -1,
+     0.4
+    ],
+    "elbowR": [
+     -1,
+     -0.15,
+     -0.3
+    ]
+   },
+   "load": {
+    "hands": [
+     -0.25,
+     1.43,
+     0.03
+    ],
+    "yaw": -149.0,
+    "pitch": 68.8,
+    "pelvis": -6.9,
+    "chest": -24.1,
+    "shift": -0.04,
+    "spineZ": 2.3,
+    "legs": [
+     -43.0,
+     65.9,
+     -18.3,
+     37.2,
+     0.0
+    ],
+    "elbowL": [
+     0.3,
+     -1,
+     0.4
+    ],
+    "elbowR": [
+     -1,
+     -0.1,
+     -0.3
+    ]
+   },
+   "contact": {
+    "hands": [
+     0.02,
+     1.05,
+     0.36
+    ],
+    "yaw": 8.6,
+    "pitch": -1.7,
+    "pelvis": 45.8,
+    "chest": 0.0,
+    "shift": 0.09,
+    "spineZ": 10.3,
+    "legs": [
+     -14.3,
+     11.5,
+     -2.9,
+     48.7,
+     17.2
+    ],
+    "elbowL": [
+     0.5,
+     -1,
+     0
+    ],
+    "elbowR": [
+     -0.2,
+     -1,
+     0.3
+    ]
+   },
+   "extend": {
+    "hands": [
+     0.22,
+     1.08,
+     0.32
+    ],
+    "yaw": 83.1,
+    "pitch": 5.7,
+    "pelvis": 60.2,
+    "chest": 20.1,
+    "shift": 0.1,
+    "spineZ": 4.6,
+    "legs": [
+     -10.3,
+     6.9,
+     -25.8,
+     51.6,
+     28.6
+    ],
+    "elbowL": [
+     0.6,
+     -1,
+     -0.2
+    ],
+    "elbowR": [
+     0,
+     -1,
+     0.5
+    ]
+   },
+   "wrap": {
+    "hands": [
+     0.3,
+     1.32,
+     0.14
+    ],
+    "yaw": 195,
+    "pitch": -5,
+    "pelvis": 70,
+    "chest": 27,
+    "shift": 0.1,
+    "spineZ": 2,
+    "legs": [
+     -8.0,
+     4.9,
+     -25.8,
+     53.0,
+     35.8
+    ],
+    "elbowL": [
+     0.8,
+     -0.3,
+     0
+    ],
+    "elbowR": [
+     0.2,
+     -0.8,
+     0.8
+    ]
+   },
+   "finish": {
+    "hands": [
+     0.24,
+     1.5,
+     -0.1
+    ],
+    "yaw": 283.6,
+    "pitch": -17.2,
+    "pelvis": 74.5,
+    "chest": 34.4,
+    "shift": 0.1,
+    "spineZ": -2.9,
+    "legs": [
+     -5.7,
+     2.9,
+     -25.8,
+     54.4,
+     43.0
+    ],
+    "elbowL": [
+     1,
+     0.3,
+     0.3
+    ],
+    "elbowR": [
+     0.4,
+     -0.3,
+     1
+    ]
+   },
+   "flourish": {
+    "hands": [
+     0.18,
+     1.72,
+     0.12
+    ],
+    "yaw": 250,
+    "pitch": 62,
+    "pelvis": 70,
+    "chest": 30,
+    "shift": 0.1,
+    "spineZ": -4,
+    "legs": [
+     -5.7,
+     2.9,
+     -25.8,
+     54.4,
+     43.0
+    ],
+    "elbowL": [
+     1,
+     0.2,
+     0.4
+    ],
+    "elbowR": [
+     0.3,
+     -0.2,
+     1
+    ]
+   },
+   "foulFinish": {
+    "hands": [
+     0.2,
+     1.35,
+     -0.02
+    ],
+    "yaw": 260,
+    "pitch": -25,
+    "pelvis": 60,
+    "chest": 22,
+    "shift": 0.02,
+    "spineZ": 10,
+    "legs": [
+     -8,
+     12,
+     -22,
+     45,
+     25
+    ],
+    "elbowL": [
+     1,
+     0.3,
+     0.3
+    ],
+    "elbowR": [
+     0.4,
+     -0.3,
+     1
+    ]
+   },
+   "overswing": {
+    "hands": [
+     0.1,
+     1.4,
+     -0.25
+    ],
+    "yaw": 320,
+    "pitch": -30,
+    "pelvis": 95,
+    "chest": 45,
+    "shift": 0.14,
+    "spineZ": -10,
+    "legs": [
+     -4,
+     2,
+     -28,
+     60,
+     55
+    ],
+    "elbowL": [
+     1,
+     0.3,
+     0.3
+    ],
+    "elbowR": [
+     0.4,
+     -0.3,
+     1
+    ]
+   }
+  },
+  "load": {
+   "duration": 0.15,
+   "ease": "out",
+   "pose": "load"
+  },
+  "contactPhase": "swing",
+  "sequences": {
+   "_comment": "スイングの局面の並び（結果ごと）。swing の終わりがミート（手とバットは関節の遅れぶん遅れて動き出し、ここで追いつく）。hold は振り終わりの保持",
+   "hit": [
+    {
+     "name": "swing",
+     "duration": 0.12,
+     "ease": "in",
+     "pose": "contact"
+    },
+    {
+     "name": "contact",
+     "duration": 0.06,
+     "ease": "none",
+     "pose": "contact"
+    },
+    {
+     "name": "extend",
+     "duration": 0.07,
+     "ease": "out",
+     "pose": "extend"
+    },
+    {
+     "name": "wrap",
+     "duration": 0.08,
+     "ease": "linear",
+     "pose": "wrap"
+    },
+    {
+     "name": "finish",
+     "duration": 0.12,
+     "ease": "out",
+     "pose": "finish"
+    },
+    {
+     "name": "hold",
+     "duration": 0.2,
+     "ease": "none",
+     "pose": "finish"
+    },
+    {
+     "name": "reset",
+     "duration": 0.4,
+     "ease": "inOut",
+     "pose": "stance"
+    }
+   ],
+   "perfect": [
+    {
+     "name": "swing",
+     "duration": 0.12,
+     "ease": "in",
+     "pose": "contact"
+    },
+    {
+     "name": "contact",
+     "duration": 0.06,
+     "ease": "none",
+     "pose": "contact"
+    },
+    {
+     "name": "extend",
+     "duration": 0.07,
+     "ease": "out",
+     "pose": "extend"
+    },
+    {
+     "name": "wrap",
+     "duration": 0.08,
+     "ease": "linear",
+     "pose": "wrap"
+    },
+    {
+     "name": "finish",
+     "duration": 0.12,
+     "ease": "out",
+     "pose": "finish"
+    },
+    {
+     "name": "hold",
+     "duration": 0.2,
+     "ease": "none",
+     "pose": "finish"
+    },
+    {
+     "name": "flourish",
+     "duration": 0.3,
+     "ease": "outBack",
+     "pose": "flourish"
+    },
+    {
+     "name": "hold2",
+     "duration": 0.35,
+     "ease": "none",
+     "pose": "flourish"
+    },
+    {
+     "name": "reset",
+     "duration": 0.45,
+     "ease": "inOut",
+     "pose": "stance"
+    }
+   ],
+   "foul": [
+    {
+     "name": "swing",
+     "duration": 0.12,
+     "ease": "in",
+     "pose": "contact"
+    },
+    {
+     "name": "contact",
+     "duration": 0.06,
+     "ease": "none",
+     "pose": "contact"
+    },
+    {
+     "name": "extend",
+     "duration": 0.07,
+     "ease": "out",
+     "pose": "extend"
+    },
+    {
+     "name": "wrap",
+     "duration": 0.08,
+     "ease": "linear",
+     "pose": "wrap"
+    },
+    {
+     "name": "finish",
+     "duration": 0.12,
+     "ease": "out",
+     "pose": "foulFinish"
+    },
+    {
+     "name": "hold",
+     "duration": 0.1,
+     "ease": "none",
+     "pose": "foulFinish"
+    },
+    {
+     "name": "reset",
+     "duration": 0.4,
+     "ease": "inOut",
+     "pose": "stance"
+    }
+   ],
+   "miss": [
+    {
+     "name": "swing",
+     "duration": 0.12,
+     "ease": "in",
+     "pose": "contact"
+    },
+    {
+     "name": "extend",
+     "duration": 0.07,
+     "ease": "linear",
+     "pose": "extend"
+    },
+    {
+     "name": "wrap",
+     "duration": 0.08,
+     "ease": "linear",
+     "pose": "wrap"
+    },
+    {
+     "name": "finish",
+     "duration": 0.12,
+     "ease": "out",
+     "pose": "finish"
+    },
+    {
+     "name": "stagger",
+     "duration": 0.15,
+     "ease": "outBack",
+     "pose": "overswing"
+    },
+    {
+     "name": "reset",
+     "duration": 0.45,
+     "ease": "inOut",
+     "pose": "stance"
+    }
+   ],
+   "look": [
+    {
+     "name": "reset",
+     "duration": 0.4,
+     "ease": "inOut",
+     "pose": "stance"
+    }
+   ]
+  },
+  "resultSequence": {
+   "S": "perfect",
+   "A": "hit",
+   "B": "hit",
+   "C": "hit",
+   "FOUL": "foul",
+   "MISS": "miss"
+  },
+  "chainDelayMs": {
+   "hips": 0,
+   "torso": 40,
+   "arms": 70,
+   "bat": 80
+  },
+  "groups": {
+   "hips": [
+    "pelvis",
+    "shift",
+    "legs0",
+    "legs1",
+    "legs2",
+    "legs3",
+    "legs4"
+   ],
+   "torso": [
+    "chest",
+    "spineZ"
+   ],
+   "arms": [
+    "hands0",
+    "hands1",
+    "hands2",
+    "elbowL0",
+    "elbowL1",
+    "elbowL2",
+    "elbowR0",
+    "elbowR1",
+    "elbowR2"
+   ],
+   "bat": [
+    "yaw",
+    "pitch"
+   ]
+  },
+  "waggle": {
+   "hz": 2,
+   "deg": 3
+  },
+  "resetBeforeRelease": 0.3
+ }
+}

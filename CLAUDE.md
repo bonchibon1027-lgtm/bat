@@ -3,7 +3,7 @@
 仕様は docs/spec.md。迷ったら必ず spec.md に戻る。仕様にないことはしない。
 
 ## 必ず守ること
-- 数値は src/config.js（と、250行に収めるための分割先 src/config/*.js）だけに書く。他のファイルに数値を直接書かない
+- 数値は src/config.js（と、250行に収めるための分割先 src/config/*.js、モーションのデータ src/config/motion.json）だけに書く。他のファイルに数値を直接書かない
 - judge.js / pitch.js / game.js から three や DOM（document, window）を使わない
 - 1回の作業はロードマップの1フェーズだけ。先のフェーズの機能を先取りしない
 - 1ファイルは250行以内。超えそうなら分ける

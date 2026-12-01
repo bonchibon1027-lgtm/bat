@@ -28,7 +28,7 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
     index: 0, prevCell: null, pitch: null, releaseAt: 0,
     star: { ...HOME }, held: false,
     score: 0, combo: 0, maxCombo: 0, homeRuns: 0, misses: 0,
-    lastResult: null, mash: null, over: false, cause: null, paused: null,
+    lastResult: null, mash: null, over: false, cause: null, paused: null, setSec: T.setSec,
   };
 
   const emit = (name, payload) => listeners[name].forEach((fn) => fn(payload));
@@ -40,6 +40,8 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
     g.prevCell = g.pitch.cell;
     g.star = { ...HOME };
     g.held = false;
+    // 構えの長さに、モードごとの揺らぎ（setJitter 秒）を足す。揺らぎ 0 のモードでは乱数を使わない
+    g.setSec = T.setSec + (m.setJitter ? (rng() * 2 - 1) * m.setJitter : 0);
     enter(STATES.SET, at);
     emit('set', { index: g.index, total: m.pitches, at }); // 会話などを挟むなら、ここで pause する
   }
@@ -100,8 +102,8 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
       if (g.paused != null) return;
       const el = now - g.phaseStart;
       if (g.state === STATES.SET) {
-        if (el < T.setSec) return;
-        enter(STATES.WINDUP, g.phaseStart + T.setSec);
+        if (el < g.setSec) return;
+        enter(STATES.WINDUP, g.phaseStart + g.setSec);
       } else if (g.state === STATES.WINDUP) {
         if (el < T.windupSec) return;
         g.releaseAt = g.phaseStart + T.windupSec;
@@ -231,6 +233,8 @@ export function createGame({ rng, mode = CONFIG.defaultMode, forceKind = null, p
         homeRuns: g.homeRuns,
         speedKmh: g.pitch?.speedKmh ?? null,
         kind: g.pitch?.kind ?? 'ball',
+        type: g.pitch?.type ?? 'straight', // 球種（投手のフォームの違いに使う）
+        setSec: g.setSec, // この球の構えの長さ（揺らぎ込み）
         mash: g.mash ? { count: g.mash.count, need: MASH.need, left: g.mash.until - g.now } : null,
         star: { ...g.star, held: g.held },
         T: g.pitch?.T ?? null,

@@ -1,13 +1,15 @@
-// 投手：人体モデルに帽子・グラブ・ボールを付け、キーフレームで投球フォームを動かす
+// 投手：人体モデルに帽子・グラブ・ボールを付け、投球フォームを動かす。
+// フォームはデータ（src/config/motion.json の pitcher）：局面ごとのポーズ・時間・イージング・関節の遅れ
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { createHumanoid, std, applyPose, clamp01, smoothK } from './humanoid.js';
-import { createCurve } from './pitchCurve.js';
+import { createHumanoid, std, applyPose } from './humanoid.js';
+import { createTimeline, resolvePoses } from './motion/timeline.js';
+import MOTION from './config/motion.json';
 
 const P = CONFIG.pitcher;
-const M = P.motion;
-const K = M.keys;
+const D = MOTION.pitcher;
 const R = CONFIG.body.headR;
+const DEG = Math.PI / 180;
 
 // 野球帽：丸い頭頂・前のつば・てっぺんのボタン
 function addCap(head, color) {
@@ -73,31 +75,62 @@ export function createPitcher(scene) {
   ball.position.set(0, -0.085, 0.025);
   h.wristR.add(ball);
 
-  // 構え→足上げ→テイクバック→リリース→フォロースルーを、止まらずにつなぐ 1 本の曲線（時刻は、ワインドアップ開始からの秒）
-  const wind = CONFIG.timing.windupSec;
-  const curve = createCurve(
-    [K.SET, K.LIFT, K.BACK, K.REL, K.FINISH],
-    [0, M.split[0] * wind, M.split[1] * wind, wind, wind + M.releaseSec],
-  );
-
-  // phase: 'SET' | 'WINDUP' | 'PITCH' | 'HIT' | 'END' ／ progress: 0〜1 ／ dt: 前フレームからの秒
-  function pose(phase, progress = 0, dt = 0) {
-    const p = clamp01(progress);
-    if (phase === 'WINDUP') {
-      applyPose(h, curve(p * wind), 1, true);
-    } else if (phase === 'PITCH' && progress < 1) {
-      applyPose(h, curve(wind + p * M.releaseSec), 1, true);
-    } else if (phase === 'PITCH' || phase === 'HIT' || phase === 'END') {
-      applyPose(h, K.RECOVER, 1 - Math.exp(-M.settleRate * dt), true); // 投げきったら、打者の方を向いて自然に立ち直る
-    } else {
-      applyPose(h, K.SET, smoothK(dt), true);
+  const poses = resolvePoses(D.poses, D.base);
+  const timelines = new Map(); // 球種 → タイムライン（踏み込み・リリースの長さが球種で変わる）
+  const pitchType = (type) => D.pitchTypes[type] ?? D.pitchTypes.straight;
+  function timeline(type) {
+    if (!timelines.has(type)) {
+      const pt = pitchType(type);
+      timelines.set(type, createTimeline({
+        phases: D.phases, poses, from: D.base, chain: D.chainDelayMs, groups: D.groups,
+        scale: { stride: pt.stride ?? 1, release: pt.release ?? 1 },
+      }));
     }
+    return timelines.get(type);
+  }
+  // ボールが手を離れる時刻（タイムライン上）：リリース局面の終わり＋肩の遅れ（腕は腰より遅れて振られる）
+  const eventTime = (tl) => tl.endOf('release') + (D.chainDelayMs.shoulders ?? 0) / 1000;
+
+  // 構えの間の呼吸（動いている間は 0、構えに戻ると少しずつ戻る）
+  function idleWeight(x, total) {
+    if (x <= 0) return 1;
+    if (x < total) return 0;
+    return Math.min(1, (x - total) / D.breath.fadeInSec);
+  }
+  // 踏み込み〜フォロースルーの間だけ、球種の手首のひねりを入れる（山形）
+  function wristWeight(x, tl) {
+    const a = tl.startOf('stride');
+    const b = tl.endOf('follow');
+    if (x <= a || x >= b) return 0;
+    return Math.sin(((x - a) / (b - a)) * Math.PI);
+  }
+
+  // tau：リリースからの秒（負ならリリース前）。type：球種。now：秒（呼吸の揺れに使う）
+  function poseAt(tau, type = 'straight', now = 0) {
+    const tl = timeline(type);
+    const x = tau + eventTime(tl);
+    const p = tl.at(x);
+    p.wristRy = (pitchType(type).wrist ?? 0) * DEG * wristWeight(x, tl);
+    const w = idleWeight(x, tl.total);
+    const s = Math.sin(now * Math.PI * 2 * D.breath.hz);
+    p.spineX += w * D.breath.spineX * DEG * s;
+    p.drop += w * D.breath.drop * s;
+    applyPose(h, p, 1, true);
     // 足首で、ももの開きを打ち消して靴が横に倒れないようにする
     h.ankleL.rotation.z = -h.hipL.rotation.z;
     h.ankleR.rotation.z = -h.hipR.rotation.z;
-    ball.visible = phase === 'SET' || phase === 'WINDUP';
+    // 手の中のボール：リリースまで見せる。投げたあとは、立て直しの途中で手がグローブに入ってから持つ
+    const back = tl.startOf('recover') + D.ballBackInHand * (tl.endOf('recover') - tl.startOf('recover'));
+    ball.visible = x < eventTime(tl) || x > back;
   }
 
-  applyPose(h, K.SET, 1, true);
-  return { pose, releaseSec: M.releaseSec, group: h.root, head: h.head };
+  // リリースの瞬間の、手の中のボールの位置（世界座標）。3D の球はここから飛び出す
+  function releaseWorld(type = 'straight') {
+    poseAt(0, type);
+    h.root.updateMatrixWorld(true);
+    return ball.getWorldPosition(new THREE.Vector3());
+  }
+
+  poseAt(-99);
+  return { poseAt, releaseWorld, group: h.root, head: h.head };
 }

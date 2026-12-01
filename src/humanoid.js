@@ -193,6 +193,7 @@ function channels(h) {
     hipRx: [h.hipR.rotation, 'x'], hipRz: [h.hipR.rotation, 'z'], kneeR: [h.kneeR.rotation, 'x'], ankleR: [h.ankleR.rotation, 'x'],
     shLx: [h.shoulderL.rotation, 'x'], shLz: [h.shoulderL.rotation, 'z'], elL: [h.elbowL.rotation, 'x'],
     shRx: [h.shoulderR.rotation, 'x'], shRz: [h.shoulderR.rotation, 'z'], elRx: [h.elbowR.rotation, 'x'], elRz: [h.elbowR.rotation, 'z'],
+    wristRy: [h.wristR.rotation, 'y'], // 手首のひねり（球種）
   };
 }
 

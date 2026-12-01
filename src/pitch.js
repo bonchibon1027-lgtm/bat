@@ -112,7 +112,8 @@ export function windowToWorld(x, y, quad = null) {
 
 // 3D の球の位置。リリース点から着弾点への直線補間に、アイコンとの差（変化球の分）を足す
 export function ballPos(pitch, t, quad = null) {
-  const [rx, ry, rz] = F.releasePoint;
+  // 投手の手の位置（リリースの瞬間）があればそこから。なければ決まった位置（マシンなど）
+  const [rx, ry, rz] = pitch.releasePos ? [pitch.releasePos.x, pitch.releasePos.y, pitch.releasePos.z] : F.releasePoint;
   const release = { x: rx, y: ry, z: rz };
   const s = clamp(t / pitch.T, 0, 1);
   const end = windowToWorld(pitch.target.x, pitch.target.y, quad);

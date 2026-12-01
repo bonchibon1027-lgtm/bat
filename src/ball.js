@@ -16,6 +16,19 @@ export function createBall(scene) {
   setKind('ball');
 
   const place = (p) => mesh.position.set(p.x, p.y, p.z);
+  // 当たった瞬間：球をつぶし、白く光らせる（ヒットストップの間も残る）
+  const SQ = CONFIG.impact.squash;
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(CONFIG.field.ballRadius * SQ.glowSize, 16, 12),
+    new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false }),
+  );
+  mesh.add(glow);
+  let squashLeft = 0;
+  function showImpact(left) {
+    const k = Math.max(0, left / SQ.sec);
+    mesh.scale.set(1 + (SQ.scale[0] - 1) * k, 1 + (SQ.scale[1] - 1) * k, 1 + (SQ.scale[2] - 1) * k);
+    glow.material.opacity = SQ.glowOpacity * k;
+  }
 
   return {
     showPitch(pos, kind = 'ball') { flight = null; setKind(kind); mesh.visible = true; place(pos); },
@@ -25,7 +38,10 @@ export function createBall(scene) {
       flight = createFlight(rank, dt, dy, start);
       mesh.visible = true;
     },
-    update(dt) {
+    // 当たった瞬間のつぶれと光（strength：0〜1、当たりの強さ）
+    impact(strength = 1) { squashLeft = SQ.sec * strength; showImpact(squashLeft); },
+    update(dt, realDt = dt) {
+      if (squashLeft > 0) { squashLeft -= realDt * (dt > 0 ? 1 : SQ.duringStop); showImpact(squashLeft); }
       if (!flight || flight.done()) return;
       flight.step(dt);
       place(flight.pos());
@@ -34,7 +50,7 @@ export function createBall(scene) {
     drop(start) {
       flight = createFlight('C', 0, 0, start, { v: CONFIG.variety.heavy.dropV, theta: 0, phi: 0 });
     },
-    hide() { flight = null; mesh.visible = false; },
+    hide() { flight = null; mesh.visible = false; squashLeft = 0; showImpact(0); },
     inFlight: () => Boolean(flight) && !flight.done(),
     position: () => mesh.position,
   };

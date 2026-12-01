@@ -1,6 +1,5 @@
 // すべての定数はこのファイル（と src/config/ の分割ファイル）に置く（CLAUDE.md の規則）
 import { VARIETY } from './config/variety.js';
-import { PITCH_MOTION } from './config/pitchMotion.js';
 
 export const CONFIG = {
   defaultMode: 'normal',
@@ -48,7 +47,7 @@ export const CONFIG = {
   modes: {
     easy:    { label: 'かんたん',   pitches: 10, flightTimeByLevel: [1.32, 1.26, 1.20, 1.08, 0.96], judgeScale: 1.3, breakingFrom: null, breakingRate: 0 },
     normal:  { label: 'ふつう',     pitches: 10, flightTimeByLevel: [1.20, 1.08, 0.96, 0.84, 0.72], judgeScale: 1.0, breakingFrom: 5, breakingRate: 0.5 },
-    hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [1.02, 0.90, 0.78, 0.66, 0.60], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6 },
+    hard:    { label: 'むずかしい', pitches: 10, flightTimeByLevel: [1.02, 0.90, 0.78, 0.66, 0.60], judgeScale: 0.8, breakingFrom: 1, breakingRate: 0.6, setJitter: 0.1 },
     variety: { label: 'バラエティ', wide: true, pitches: 12, flightTimeByLevel: [1.20, 1.14, 1.08, 1.02, 0.96], judgeScale: 1.0, breakingFrom: null, breakingRate: 0, variety: true },
     endless: { label: 'エンドレス', pitches: null, maxMisses: 3, flightStart: 1.20, flightStep: 0.024, flightMin: 0.60, judgeScale: 1.0, breakingFrom: 11, breakingRate: 0.5 },
   },
@@ -82,25 +81,7 @@ export const CONFIG = {
     //   shift = 体重移動（投手側へ m）、legs = [前ももの上げ, 前ひざ, 後ろもも, 後ろひざ, 後ろかかと]
     // legCounter：腰のひねりを足でどれだけ打ち消すか（1 = 足は地面に固定、0 = 腰と一緒に回る）。前足は少し開き、後ろ足は腰と一緒に回ってつま先で返す
     legSpread: 0.3, crouch: 0.07, lookAtPitcher: 1.35, spineBend: 0.22, legCounter: { front: 0.55, back: 0.1 },
-    // 球が近づく間に「ため」に入る（T の loadSec 前から）
-    loadSec: 0.35,
-    //   elbowL / elbowR = ひじを向ける方向（胸の座標：前 = +z、左 = +x）。前の腕 = 左、後ろの腕 = 右
-    keys: {
-      STANCE: { hands: [-0.17, 1.4, 0.1], yaw: -2.4, pitch: 1.1, pelvis: 0, chest: -0.25, shift: 0, spineZ: 0, legs: [-0.32, 0.6, -0.32, 0.6, 0], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.15, -0.3] },
-      LOAD: { hands: [-0.25, 1.43, 0.03], yaw: -2.6, pitch: 1.2, pelvis: -0.12, chest: -0.42, shift: -0.04, spineZ: 0.04, legs: [-0.75, 1.15, -0.32, 0.65, 0], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.1, -0.3] },
-    },
-    // スイング：指を離した時点から [秒, 姿勢]。3 つ目（contactIndex）がミート
-    // 手が腕の届く範囲より遠いときは、肩の方へ引き寄せる（手はいつもバットを握る）
-    swing: [
-      [0, 'LOAD'],
-      [0.06, { hands: [-0.14, 1.18, 0.2], yaw: -1.7, pitch: 0.4, pelvis: 0.35, chest: -0.2, shift: 0.05, spineZ: 0.15, legs: [-0.3, 0.4, -0.25, 0.75, 0.1], elbowL: [0.4, -1, 0.2], elbowR: [-0.5, -1, -0.1] }],
-      [0.12, { hands: [0.02, 1.05, 0.36], yaw: 0.15, pitch: -0.03, pelvis: 0.8, chest: 0.0, shift: 0.09, spineZ: 0.18, legs: [-0.25, 0.2, -0.05, 0.85, 0.3], elbowL: [0.5, -1, 0], elbowR: [-0.2, -1, 0.3] }],
-      [0.2, { hands: [0.22, 1.08, 0.32], yaw: 1.45, pitch: 0.1, pelvis: 1.05, chest: 0.35, shift: 0.1, spineZ: 0.08, legs: [-0.18, 0.12, -0.45, 0.9, 0.5], elbowL: [0.6, -1, -0.2], elbowR: [0, -1, 0.5] }],
-      // フィニッシュ：両手は前の肩のそば（体の外）、バットは背中側へ巻き付ける。そのあと 1.8 秒までに、ゆっくり打つ前の構え（STANCE）へ戻す
-      [0.5, { hands: [0.24, 1.5, -0.1], yaw: 4.95, pitch: -0.3, pelvis: 1.3, chest: 0.6, shift: 0.1, spineZ: -0.05, legs: [-0.1, 0.05, -0.45, 0.95, 0.75], elbowL: [1, 0.3, 0.3], elbowR: [0.4, -0.3, 1] }],
-      [1.8, { hands: [-0.17, 1.4, 0.1], yaw: 3.883, pitch: 1.1, pelvis: 0, chest: -0.25, shift: 0, spineZ: 0, legs: [-0.32, 0.6, -0.32, 0.6, 0], elbowL: [0.3, -1, 0.4], elbowR: [-1, -0.15, -0.3] }], // = STANCE（yaw は −2.4 に 1 周足した値。フィニッシュから逆回りに振り戻さないため）
-    ],
-    contactIndex: 2,
+    // 構え・スイング・フォロースルーの姿勢と時間は src/config/motion.json の batter
     // ミートの姿勢を、狙った位置（星の位置）にバットの芯が通るよう作り直す設定（打者のローカル座標）
     // shoulder = 両肩の中点、reach = 肩から手を伸ばせる長さ、minHand = 手を肩から離す最小、sweet = 手から芯まで（m）
     aim: { shoulder: [0.10, 1.33, 0.09], reach: 0.46, minHand: 0.16, sweet: 0.625 },
@@ -113,7 +94,6 @@ export const CONFIG = {
       jersey: '#1E3A8A', pants: '#E5E7EB', socks: '#1E3A8A', shoes: '#111111', belt: '#111111',
       cap: '#1E3A8A', skin: '#E3B48C', glove: '#8B5A2B', number: '#FFFFFF', trim: '#FFFFFF',
     },
-    motion: PITCH_MOTION, // 投球フォームのキーフレーム：src/config/pitchMotion.js
   },
   ball: { color: '#FFFFFF' },
   // ホームランの特殊演出
@@ -123,11 +103,13 @@ export const CONFIG = {
   impact: {
     size: 0.07, speed: 0.2, sec: 0.55,
     trail: { size: 0.26, sec: 0.5, perFrame: 2 }, // 打球の光の尾
-    S: { color: '#FFD54A', count: 70, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
-    A: { color: '#FF9800', count: 44, shakeAmp: 0.028, shakeSec: 0.22, hitStop: 0.07, crowd: 0.55 },
-    B: { color: '#FFFFFF', count: 28, shakeAmp: 0.014, shakeSec: 0.16, hitStop: 0.04, crowd: 0.3 },
-    C: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
-    FOUL: { color: '#B0BEC5', count: 12, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0 },
+    // hitStop：当たった瞬間に止める秒（2〜4 フレーム）。S（ホームラン）は homeRun.hitStopSec でさらに長く止める
+    S: { color: '#FFD54A', count: 70, shakeAmp: 0, shakeSec: 0, hitStop: 0, crowd: 0, squash: 1 },
+    A: { color: '#FF9800', count: 44, shakeAmp: 0.028, shakeSec: 0.22, hitStop: 0.07, crowd: 0.55, squash: 0.9 },
+    B: { color: '#FFFFFF', count: 28, shakeAmp: 0.016, shakeSec: 0.16, hitStop: 0.06, crowd: 0.3, squash: 0.7 },
+    C: { color: '#B0BEC5', count: 12, shakeAmp: 0.008, shakeSec: 0.1, hitStop: 0.05, crowd: 0, squash: 0.45 },
+    FOUL: { color: '#B0BEC5', count: 12, shakeAmp: 0.006, shakeSec: 0.1, hitStop: 0.05, crowd: 0, squash: 0.4 },
+    squash: { scale: [1.35, 0.68, 1.35], sec: 0.08, glowSize: 2.4, glowOpacity: 0.85, duringStop: 0.35 }, // 球のつぶれ・光（duringStop：止まっている間の減り方）
   },
   hud: {
     starColor: '#FFD54A', starPoints: 5, starInner: 0.45,

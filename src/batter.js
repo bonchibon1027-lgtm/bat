@@ -1,47 +1,34 @@
 // 打者（右打ち）：人体モデルにヘルメット・手袋・バットを付ける
-// 構え ⇄ ため（球が近づくと自動）→ 指を離すと スイング（振り出し → ミート → 押し込み → フィニッシュ）
-// 姿勢は数値の並び（手の位置・バットの角度・腰と胸のひねり・脚）で持ち、時刻つきのキーを滑らかにつなぐ
+// 動きはデータ（src/config/motion.json の batter）：構え（ワグル）→ 投手のリリースで load → 指を離すと swing → contact →
+// フォロースルー（結果ごとに保持・かざす・よろける）→ reset → 構え。腰 → 胸 → 腕 → バットの順に遅れて動き出し、ミートで追いつく
 // 腕は両手がバットを握り続けるように計算（ik.js）、脚は腰のひねりを打ち消して地面に残す
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { createHumanoid, std, easeInOut, clamp01, smoothK } from './humanoid.js';
+import { createHumanoid, std } from './humanoid.js';
 import { solveTwoBone } from './ik.js';
 import { aimedContact } from './batAim.js';
+import { createTimeline, resolvePoses } from './motion/timeline.js';
+import MOTION from './config/motion.json';
 
 const BT = CONFIG.batter;
+const MB = MOTION.batter;
 const BODY = CONFIG.body;
 const R = BODY.headR;
 const UP = new THREE.Vector3(0, 1, 0);
 const GRIP_GAP = 0.095; // 左手（下）と右手（上）の間隔
 const KNOB = 0.04;      // 左手からグリップエンドまで
 const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
 
 // 姿勢 ⇄ 数値の並び [hx, hy, hz, yaw, pitch, pelvis, chest, shift, spineZ, legs×5, elbowL×3, elbowR×3]
-const YAW = 3;
-const toVec = (k) => [...k.hands, k.yaw, k.pitch, k.pelvis, k.chest, k.shift, k.spineZ, ...k.legs, ...k.elbowL, ...k.elbowR];
+const NAMES = ['hands0', 'hands1', 'hands2', 'yaw', 'pitch', 'pelvis', 'chest', 'shift', 'spineZ',
+  'legs0', 'legs1', 'legs2', 'legs3', 'legs4', 'elbowL0', 'elbowL1', 'elbowL2', 'elbowR0', 'elbowR1', 'elbowR2'];
+const toV = (o) => NAMES.map((n) => o[n] ?? 0);
+const toO = (v) => Object.fromEntries(NAMES.map((n, i) => [n, v[i]]));
 const REACH_MARGIN = 0.985; // 腕を伸ばしきらない（ひじが真っすぐで固まらないように）
-const STANCE = toVec(BT.keys.STANCE);
-const LOAD = toVec(BT.keys.LOAD);
-const SWING_T = BT.swing.map(([t]) => t);
-const SWING_V = BT.swing.map(([, k]) => (k === 'LOAD' ? LOAD : toVec(k)));
-const SWING_END = SWING_T[SWING_T.length - 1];
-const CONTACT_SEC = SWING_T[BT.contactIndex];
-// 時刻つきのキーを、速さがなめらかにつながる曲線（エルミート補間）でたどる
-function hermite(times, vals, t) {
-  const n = times.length;
-  if (t <= times[0]) return vals[0].slice();
-  if (t >= times[n - 1]) return vals[n - 1].slice();
-  let i = 0;
-  while (times[i + 1] < t) i++;
-  const h = times[i + 1] - times[i];
-  const u = (t - times[i]) / h;
-  const slope = (k, j) => (k === 0 || k === n - 1 ? 0 : (vals[k + 1][j] - vals[k - 1][j]) / (times[k + 1] - times[k - 1]));
-  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1;
-  const h10 = u ** 3 - 2 * u ** 2 + u;
-  const h01 = -2 * u ** 3 + 3 * u ** 2;
-  const h11 = u ** 3 - u ** 2;
-  return vals[i].map((a, j) => h00 * a + h10 * h * slope(i, j) + h01 * vals[i + 1][j] + h11 * h * slope(i + 1, j));
-}
+const POSES = resolvePoses(MB.poses, MB.base, MB.linear);
+const STANCE = toV(POSES[MB.base]);
+const CONTACT_SEC = MB.sequences.hit.find((ph) => ph.name === MB.contactPhase).duration; // 指を離してからミートまで
 
 // ヘルメット：頭頂・投手側の耳当て・前のつば・通気口
 function addHelmet(head, color) {
@@ -95,10 +82,8 @@ export function createBatter(scene) {
   }
 
   let cur = STANCE.slice();
-  let load = 0;
-  let swingStart = null;
-  let swingFrom = null;
-  let swingVals = SWING_V; // いまのスイングの姿勢（狙いがあればミートの姿勢だけ作り直したもの）
+  let act = null;    // いまの動き { kind: 'load' | 'swing' | 'reset', tl, start }（null なら構え）
+  let idleSince = 0; // 構えに戻った時刻（ワグルを少しずつ始める）
   let debugS = null; // 確認用：スイングの進み具合（0〜1）を固定する
   let stop = null;   // ヒットストップ { at, sec }
   let bank = 0;      // 前のヒットストップで止まっていた秒数（重ねて止めても、スイングが飛ばないように）
@@ -174,24 +159,31 @@ export function createBatter(scene) {
     bat.quaternion.setFromUnitVectors(UP, dir);
   }
 
+  // いまの姿勢から、局面の並び（phases）をたどるタイムラインを作る
+  const timelineFrom = (phases, poses = POSES) => createTimeline({
+    phases, poses, fromPose: toO(cur), chain: MB.chainDelayMs, groups: MB.groups, catchUp: true,
+  });
+  const begin = (kind, phases, now, poses) => { act = { kind, tl: timelineFrom(phases, poses), start: now }; stop = null; bank = 0; };
+  // 動きの経過時間（ヒットストップで止まっていたぶんを引く）
+  function elapsed(now) {
+    const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
+    return now - act.start - bank - stopped;
+  }
+
   // now: 秒 / dt: 前フレームからの秒
-  function update(now, dt = 0) {
-    if (swingStart != null || debugS != null) {
-      // ヒットストップ中は、ミートの姿勢で止める
-      const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
-      const t = debugS != null ? debugS * SWING_END : now - swingStart - bank - stopped;
-      const vals = swingVals.slice();
-      vals[0] = swingFrom ?? LOAD;
-      cur = hermite(SWING_T, vals, t);
+  function update(now) {
+    if (debugS != null && act) {
+      cur = toV(act.tl.at(debugS * act.tl.total));
+    } else if (act) {
+      const t = elapsed(now);
+      cur = toV(act.tl.at(t));
+      // 終わったら構えへ（load はスイングか見送りまで、そのまま保つ）
+      if (t >= act.tl.total && act.kind !== 'load') { act = null; idleSince = now; }
     } else {
-      // 構え ⇄ ため。構え中はバットを小さく揺らす
-      const a = easeInOut(clamp01(load));
-      const target = STANCE.map((s, j) => s + (LOAD[j] - s) * a);
-      target[YAW] += Math.sin(now * 2.4) * 0.1 * (1 - a);
-      // バットの角度は近いほうの向きから戻す（1 周回り込まないように）
-      cur[YAW] += TAU * Math.round((target[YAW] - cur[YAW]) / TAU);
-      const k = smoothK(dt);
-      cur = cur.map((c, j) => c + (target[j] - c) * k);
+      // 構え：バットの先を小さく揺らす（ワグル）。戻った直後は少しずつ揺らし始める
+      cur = STANCE.slice();
+      const w = Math.min(1, (now - idleSince) / 0.4);
+      cur[3] += Math.sin(now * TAU * MB.waggle.hz) * MB.waggle.deg * DEG * w;
     }
     apply(cur);
   }
@@ -199,20 +191,28 @@ export function createBatter(scene) {
   apply(cur);
   return {
     update,
-    // 球が近づく間の「ため」の量（0〜1）
-    setLoad(a) { load = a; },
+    // 投手のリリースが合図：体重を後ろへ、前足を踏み出す（load）
+    load(now) { begin('load', [{ name: 'load', ...MB.load }], now); },
     // 指を離した時刻から振り始める。ミートまでの秒数を返す（打球・打球音をこれに合わせる）
-    // aim: 狙った位置 { x, y }（世界座標）。なければ標準のミートの姿勢
-    swing(now, aim = null) {
-      swingVals = aim ? SWING_V.map((v, i) => (i === BT.contactIndex ? aimedContact(aim, v) : v)) : SWING_V;
-      swingFrom = cur.slice();
-      swingStart = now;
-      stop = null;
-      bank = 0;
+    // aim: 狙った位置 { x, y }（世界座標）。rank: 判定（結果ごとにフォロースルーが変わる）
+    swing(now, aim = null, rank = 'A') {
+      const seq = MB.sequences[MB.resultSequence[rank] ?? 'hit'];
+      const poses = aim ? { ...POSES, contact: toO(aimedContact(aim, toV(POSES.contact))) } : POSES;
+      begin('swing', seq, now, poses);
       return CONTACT_SEC;
     },
-    reset() { swingStart = null; swingFrom = null; load = 0; stop = null; bank = 0; },
-    // ミートの瞬間（at）から sec 秒、スイングを止める（ホームランの手応え）
+    // 見送り：load だけして、構えへ戻る
+    look(now) { begin('reset', MB.sequences.look, now); },
+    // 次の球の準備（毎フレーム呼ばれる）：まだ構えに戻っていなければ、いまの姿勢から構えへ戻し始める
+    reset(now) {
+      if (!act || act.kind === 'reset') return;
+      if (act.kind === 'swing') {
+        const rs = act.tl.startOf('reset');
+        if (rs != null && elapsed(now) >= rs) return; // もう戻り始めている
+      }
+      begin('reset', MB.sequences.look, now);
+    },
+    // ミートの瞬間（at）から sec 秒、スイングを止める（ヒットストップ）
     hitStop(at, sec) {
       if (stop) bank += Math.min(stop.sec, Math.max(0, at - stop.at));
       stop = { at, sec };
@@ -220,10 +220,12 @@ export function createBatter(scene) {
     // 連打の間、ミートの瞬間（at）で止めておき、release で続きを振り切る
     hold(at) { this.hitStop(at, Infinity); },
     release(now) { if (stop && stop.sec === Infinity) stop.sec = Math.max(0, now - stop.at); },
-    setDebugProgress(s, aim = null) {
-      swingVals = aim ? SWING_V.map((v, i) => (i === BT.contactIndex ? aimedContact(aim, v) : v)) : SWING_V;
-      debugS = s;
-      swingFrom = null;
+    // 確認用：構え→load のあとのスイングを、進み具合 s（0〜1）または秒 sec で止めて見る（rank で結果ごとの動き）
+    setDebugProgress(s, aim = null, rank = 'A', sec = null) {
+      cur = toV(POSES.load);
+      const poses = aim ? { ...POSES, contact: toO(aimedContact(aim, toV(POSES.contact))) } : POSES;
+      act = { kind: 'swing', tl: timelineFrom(MB.sequences[MB.resultSequence[rank] ?? 'hit'], poses), start: 0 };
+      debugS = sec != null ? Math.min(1, sec / act.tl.total) : s;
     },
     // バットの先と、芯（先から 18cm）の位置（世界座標。ミートの位置の確認用）
     batWorld() {

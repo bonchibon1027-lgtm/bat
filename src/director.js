@@ -91,6 +91,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     if (at && r.outcome === 'mash') { heavy(at, r.at + delay); return; }
     if (at && HIT_RANKS.includes(r.rank)) {
       ball.launch(r.rank, r.dt, r.dy, at);
+      ball.impact(IM[r.rank].squash ?? 0.5); // 球をつぶして光らせる
       flightRank = r.rank;
       const im = IM[r.rank];
       trailColor = im.color;
@@ -136,7 +137,7 @@ export function createDirector({ sc, batter, ball, hud, sound, audio, stages, ge
     const cfg = CONFIG.stages[stages.key]?.cinema;
     // ズームは球が飛んでいる間だけ（球が消えたあとはカメラの戻りに任せる。戻りの途中でズームに引き戻さない）
     sc.setFovTarget(cinemaOn && cfg ? cfg.fov : ball.inFlight() && t < zoomUntil ? HR.zoomFov : CONFIG.camera.fov);
-    ball.update(dt * slow);
+    ball.update(dt * slow, dt);
     // 打球の光の尾
     if (ball.inFlight() && trailColor && slow > 0) trail.burst(ball.position(), trailColor, IM.trail.perFrame);
     cinema();

@@ -86,10 +86,10 @@ function boardInfo(v) {
 function onResult(r) {
   sound.onResult(r);
   if (game) stages.react('score', boardInfo(game.view()), r.at);
-  if (!SWING_RANKS.includes(r.rank)) return; // 見逃しは振らない
+  if (!SWING_RANKS.includes(r.rank)) { batter.look(r.at); return; } // 見逃し：振らずに構えへ戻る
   // バットの芯は、プレイヤーが星で狙った位置を通る（球とぴったりなら当たり、ずれていればそのぶん外れる）
   const aim = r.sx == null ? null : windowToWorld(r.sx, r.sy, quad);
-  const delay = batter.swing(r.at, aim);
+  const delay = batter.swing(r.at, aim, r.rank);
   contact = { at: r.at + delay, r, delay, combo: game ? game.view().combo : 0 };
 }
 
@@ -145,6 +145,8 @@ function startGame(modeKey, opts = {}) {
   const g = createGame({ rng: createRng((Math.random() * 0x100000000) >>> 0), mode: modeKey, forceKind: params.get('kind'), pitches: opts.pitches });
   g.on('pitch', (p) => {
     curPitch = p;
+    p.releasePos = actors.releasePos(p.type); // ボールは、リリースの瞬間の手の位置から出る
+    batter.load(now()); // 投手のリリースが合図で、打者は「ため」に入る
     ball.showPitch(ballPos(p, 0, quad), p.kind);
     audio.whoosh();
     sound.onPitch(p);
@@ -162,12 +164,6 @@ function startGame(modeKey, opts = {}) {
   g.start(now());
 }
 
-// 投手モーションの進み具合（0〜1）
-function poseProgress(v) {
-  if (v.state === 'WINDUP') return v.phaseEl / CONFIG.timing.windupSec;
-  if (v.state === 'PITCH') return v.t / actors.releaseSec;
-  return 0;
-}
 
 // 吹き出しの位置：打者の頭の上。画面の外に出ないよう端で止める
 function bubblePos() {
@@ -190,15 +186,9 @@ function frame() {
     g.update(t);
     if (frameHook) frameHook(t);
     const v = g.view();
-    actors.pose(v.state, poseProgress(v), dt);
-    if (v.state === 'SET') { ball.hide(); batter.reset(); }
-    if (v.state === 'PITCH' && curPitch) {
-      ball.setPos(ballPos(curPitch, v.t, quad));
-      // 球が近づいたら「ため」に入る（T の loadSec 前から）
-      batter.setLoad((v.t - (v.T - CONFIG.batter.loadSec)) / CONFIG.batter.loadSec);
-    } else {
-      batter.setLoad(0);
-    }
+    actors.update(v, dt, t);
+    if (v.state === 'SET') { ball.hide(); batter.reset(t); } // 次の球までに、打者は構えへ戻る
+    if (v.state === 'PITCH' && curPitch) ball.setPos(ballPos(curPitch, v.t, quad));
     // ミートまでの間、球はそのまま本塁へ進む
     if (contact && curPitch) {
       if (t < contact.at) ball.setPos(ballPos(curPitch, Math.min(curPitch.T, contact.r.t + (t - contact.r.at)), quad));
@@ -207,7 +197,7 @@ function frame() {
     hud.render(v, { fps, bubble: bubblePos() });
     sound.update(v);
   } else {
-    if (!(debug && window.__ppHold)) actors.pose(...(debug && window.__pp ? [...window.__pp, 1] : ['SET', 0, dt])); // ?debug=1 で投手の姿勢を固定できる
+    if (!(debug && window.__ppHold)) actors.idle(dt, t); // ?debug=1 の __dbg.pitchSim で投手の姿勢を止められる
   }
   batter.update(t, dt);
 

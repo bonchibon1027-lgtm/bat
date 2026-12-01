@@ -24,21 +24,11 @@ export function installDebug({ params, debug, sc, batter, actors, audio, hud, ba
   window.__dbg = {
     homeRun: (at) => homeRun({ at: at ?? now() }),
     swing: () => batter.swing(now()),
-    resetSwing: () => batter.reset(),
+    resetSwing: () => batter.reset(now()),
     swingAt: (progress, aim) => batter.setDebugProgress(progress, aim),
-    // 投手の姿勢の確認：phase = SET / WINDUP / PITCH / HIT、progress = 0〜1（フレームごとに呼ぶと保たれる）
-    pitchPose: (phase, progress) => { window.__pp = [phase, progress]; },
-    // 投手の動きを、ワインドアップ開始から t 秒ぶん 60fps で進めた姿勢にして止める（動きのつながりの確認）
-    pitchSim: (t, flight = 1.2) => {
-      window.__ppHold = true;
-      const W = CONFIG.timing.windupSec;
-      actors.pose('SET', 0, 1);
-      for (let x = 0; x <= t + 1e-9; x += 1 / 60) {
-        if (x < W) actors.pose('WINDUP', x / W, 1 / 60);
-        else if (x < W + flight) actors.pose('PITCH', (x - W) / actors.releaseSec, 1 / 60);
-        else actors.pose('HIT', 0, 1 / 60);
-      }
-    },
+    swingSim: (sec, rank = 'A') => batter.setDebugProgress(0, null, rank, sec), // 指を離してから sec 秒の姿勢（rank：結果）
+    // 投手の姿勢の確認：ワインドアップ開始から t 秒の姿勢で止める（type：球種）
+    pitchSim: (t, type = 'straight') => { window.__ppHold = true; actors.debugPitch(t - CONFIG.timing.windupSec, type); },
     batWorld: () => batter.batWorld(),
     bodyLocal: () => batter.bodyLocal(),
     info: () => sc.info(),
