@@ -106,6 +106,9 @@ export function parseScript(text) {
         });
       } catch (e) { return err(no, e.message); }
     }
+    // 「：」のない行は、直前のセリフの続き（改行して足す）
+    const prev = ch.cmds[ch.cmds.length - 1];
+    if (!m && prev && prev.op === 'say' && !choice) { prev.text += `\n${line.trim()}`; return undefined; }
     // ここまでのどれでもなければ「しゃべる」
     const who = head.match(/^(.+?)\s*[(（](.+?)[)）]$/);
     const name = who ? who[1] : head;

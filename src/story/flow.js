@@ -59,7 +59,7 @@ export function createStoryFlow(ctx) {
       if (b.dataset.ch != null) { ctx.unlock(); play(script.chapters[Number(b.dataset.ch)]); }
       else if (b.dataset.act === 'back') { close(); ctx.showTitle(); }
       else if (b.dataset.act === 'paste') paste();
-      else if (b.dataset.act === 'reset') { progress = { cleared: [], flags: {} }; write(S.progress, progress); select(); }
+      else if (b.dataset.act === 'reset') { progress = { cleared: [], flags: {}, snap: {} }; write(S.progress, progress); select(); }
     };
   }
 
@@ -75,7 +75,7 @@ export function createStoryFlow(ctx) {
       if (act === 'ok') {
         const text = c.querySelector('textarea').value.trim();
         write(S.script, text || null);
-        progress = { cleared: [], flags: {} };
+        progress = { cleared: [], flags: {}, snap: {} };
         write(S.progress, progress);
         select();
       }
@@ -126,6 +126,10 @@ export function createStoryFlow(ctx) {
   async function play(chapter) {
     screen.hidden = true;
     const ui = createStoryUi(stageBox, script.characters, script.bgDefs, { onTitle: () => { close(); ctx.showTitle(); } });
+    // 章をやり直すときは、その章を始める前のフラグにもどす（好感度などが二重に増えないように）
+    progress.snap = progress.snap ?? {};
+    if (progress.snap[chapter.no]) progress.flags = { ...progress.snap[chapter.no] };
+    else progress.snap[chapter.no] = { ...progress.flags };
     const runner = createRunner(chapter, progress.flags);
     const finish = (cleared) => {
       if (cleared && !progress.cleared.includes(chapter.no)) progress.cleared.push(chapter.no);

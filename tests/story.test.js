@@ -71,3 +71,32 @@ describe('story runner', () => {
     expect(checkCond(c, { score: 450, misses: 4 })).toBe(false);
   });
 });
+
+describe('shipped scenario', () => {
+  const text = readFileSync(new URL('../src/story/scenario.txt', import.meta.url), 'utf8');
+  const s = parseScript(text);
+  it('has no errors', () => { expect(s.errors).toEqual([]); expect(s.chapters.map((c) => c.no)).toEqual([1, 2, 3, 4]); });
+  it('every random playthrough reaches the end of each chapter', () => {
+    const flags = {};
+    for (const ch of s.chapters) {
+      for (let trial = 0; trial < 60; trial++) {
+        const r = createRunner(ch, { ...flags });
+        let steps = 0;
+        let end = null;
+        while (!end && steps++ < 2000) {
+          const c = r.next();
+          if (c.op === 'choice') r.choose(Math.floor(Math.random() * c.options.length));
+          else if (c.op === 'match') r.matchDone(Math.random() < 0.6); // 4 割は負ける
+          else if (c.op === 'end') end = c;
+        }
+        expect(end, `chapter ${ch.no}`).not.toBeNull();
+        expect(end.cleared).toBe(true);
+      }
+    }
+  });
+  it('continuation lines extend the previous speech', () => {
+    const t = parseScript('キャラ: id=a | 名前=A\n## 章 1：t\nA: 一行目\n二行目').chapters[0].cmds;
+    expect(t).toHaveLength(1);
+    expect(t[0].text).toBe('一行目\n二行目');
+  });
+});
