@@ -3,9 +3,6 @@ export const CONFIG = {
   defaultMode: 'normal',
   time: { msPerSec: 1000, maxFrameSec: 0.05 },
   window: { cells: 3, sizeVW: 0.86, sizeVH: 0.50, bottomVH: 3 },
-  // 星を指の上にずらす（指で星・輪・球が隠れないように）。offsetY = ずらす量（マス）、liftSec = つかんでから浮き上がるまで、
-  // taperFrom〜taperTo = 指の高さ（窓座標）がこの範囲で、ずらす量を 0 から offsetY まで増やす（低い段に届くように）
-  touch: { offsetY: 0.8, liftSec: 0.12, taperFrom: -0.25, taperTo: 1.0 },
   star: { home: { x: 1.5, y: 1.5 }, diameter: 0.5, grabRadius: 0.6, clampMin: -0.25, clampMax: 3.25, heldScale: 1.2 },
   icon: { radius: 0.15, ringStart: 0.60, ringMin: 0.02, ringWidth: 0.04, ringColor: '#FFD54A' },
   // restSec: 打球・結果のあとの間（次の球の準備に入るまで）
