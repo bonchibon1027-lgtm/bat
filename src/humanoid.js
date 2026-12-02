@@ -32,7 +32,7 @@ function limb(parent, len, r0, r1, mat) {
 }
 
 // ユニフォームの胴（背番号・前立てのライン・胸の文字を canvas で描く）
-function jerseyTexture(c, number) {
+export function jerseyTexture(c, number) {
   const cv = document.createElement('canvas');
   cv.width = 512;
   cv.height = 256;

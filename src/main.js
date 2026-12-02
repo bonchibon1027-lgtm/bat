@@ -38,8 +38,8 @@ const ball = createBall(sc.scene);
 const hud = createHud(document.getElementById('ui'), { debug });
 const audio = createAudio();
 const sound = createSoundscape(audio);
-const batterColors = createRecolor(batter.group, batter.head, CONFIG.batter.colors);
-const pitcherColors = createRecolor(pitcher.group, pitcher.head, CONFIG.pitcher.colors);
+const batterColors = createRecolor(batter.group, batter.head, CONFIG.batter.colors, CONFIG.batter.number);
+const pitcherColors = createRecolor(pitcher.group, pitcher.head, CONFIG.pitcher.colors, CONFIG.pitcher.number);
 const director = createDirector({ sc, batter, ball, hud, sound, audio, stages, getQuad: () => quad });
 
 let game = null; let inTitle = true; let curPitch = null;
