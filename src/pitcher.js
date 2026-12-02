@@ -123,6 +123,10 @@ export function createPitcher(scene) {
     const R = feet.capture('R', ground);
     fk(tl.at(tl.endOf(D.plant.L.from)));
     const L = feet.capture('L', ground);
+    // 前足は、構えの軸足の位置から本塁の方へ ahead だけ踏み出したところ（横へは開かない）
+    h.root.updateMatrixWorld(true);
+    const home = new THREE.Vector3(1, 0, 0).applyQuaternion(h.root.getWorldQuaternion(new THREE.Quaternion()));
+    L.pos.copy(R.pos).addScaledVector(home, D.plant.L.ahead);
     plants.set(type, { L, R });
     return plants.get(type);
   }
