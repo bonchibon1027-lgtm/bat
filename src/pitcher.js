@@ -5,6 +5,8 @@ import { CONFIG } from './config.js';
 import { createHumanoid, std, applyPose } from './humanoid.js';
 import { createTimeline, resolvePoses } from './motion/timeline.js';
 import { createFootPlant } from './footPlant.js';
+import { createBodyGuard } from './bodyGuard.js';
+import { solveTwoBone } from './ik.js';
 import MOTION from './config/motion.json';
 
 const P = CONFIG.pitcher;
@@ -78,6 +80,18 @@ export function createPitcher(scene) {
 
   const poses = resolvePoses(D.poses, D.base, D.linear);
   const feet = createFootPlant(h);
+  const guard = createBodyGuard(h);
+  // 投げる腕（右）の手が胴や頭に入ったら、体の外を通るよう腕を曲げ直す（ひじの向きはそのまま）
+  function keepArmOut() {
+    h.root.updateMatrixWorld(true);
+    const w = h.root.worldToLocal(h.wristR.getWorldPosition(new THREE.Vector3()));
+    const o = guard.hands(w);
+    if (o.distanceToSquared(w) < 1e-8) return;
+    const toChest = (v) => h.chest.worldToLocal(h.root.localToWorld(v.clone()));
+    const elbow = toChest(h.root.worldToLocal(h.elbowR.getWorldPosition(new THREE.Vector3())));
+    const pole = elbow.sub(h.shoulderR.position).normalize();
+    solveTwoBone(h.shoulderR, h.elbowR, toChest(o), CONFIG.body.upperArm, CONFIG.body.foreArm, pole);
+  }
   const timelines = new Map(); // 球種 → タイムライン（踏み込み・リリースの長さが球種で変わる）
   const pitchType = (type) => D.pitchTypes[type] ?? D.pitchTypes.straight;
   function timeline(type) {
@@ -151,6 +165,7 @@ export function createPitcher(scene) {
     p.spineX += w * D.breath.spineX * DEG * s;
     p.drop += w * D.breath.drop * s;
     fk(p);
+    keepArmOut();
     // 足を地面に固定する：軸足（右）はリリースまで、踏み込んだ前足（左）はフォロースルーまで。体はその上を前へ出る
     const pl = plantsFor(type);
     ['R', 'L'].forEach((side) => feet.plant(side, pl[side], plantWeight(D.plant[side], x, tl), new THREE.Vector3(...D.plant[side].pole).normalize()));
