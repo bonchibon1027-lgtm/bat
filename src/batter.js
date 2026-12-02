@@ -6,7 +6,7 @@ import { createHumanoid, std } from './humanoid.js';
 import { solveTwoBone } from './ik.js';
 import { aimedContact } from './batAim.js';
 import { createBodyGuard } from './bodyGuard.js';
-import { createTimeline, resolvePoses } from './motion/timeline.js';
+import { createTimeline, resolvePoses, EASE } from './motion/timeline.js';
 import MOTION from './config/motion.json';
 
 const BT = CONFIG.batter;
@@ -167,7 +167,27 @@ export function createBatter(scene) {
   const timelineFrom = (phases, poses = POSES) => createTimeline({
     phases, poses, fromPose: toO(cur), chain: MB.chainDelayMs, groups: MB.groups, catchUp: true,
   });
-  const begin = (kind, phases, now, poses) => { act = { kind, tl: timelineFrom(phases, poses), start: now }; stop = null; bank = 0; };
+  // reverse の戻り：振った動き（保持を除いた最後の局面の終わりまで）を逆再生する
+  function reverseOf(phases, tl) {
+    const r = phases.find((ph) => ph.name === 'reset' && ph.reverse);
+    if (!r) return null;
+    const fwd = phases.slice(0, phases.indexOf(r)).filter((ph) => !ph.name.startsWith('hold')).pop();
+    return { start: tl.startOf('reset'), dur: tl.endOf('reset') - tl.startOf('reset'), fwdEnd: tl.endOf(fwd.name) };
+  }
+  const begin = (kind, phases, now, poses) => {
+    const tl = timelineFrom(phases, poses);
+    act = { kind, tl, start: now, rev: reverseOf(phases, tl) };
+    stop = null; bank = 0;
+  };
+  // 動きの時刻 t の姿勢（逆再生の戻りに入っていれば、来た道をたどって構えへ）
+  function sample(t) {
+    const rv = act.rev;
+    if (!rv || t < rv.start) return toV(act.tl.at(t));
+    const u = Math.min(1, (t - rv.start) / rv.dur);
+    const back = toV(act.tl.at(rv.fwdEnd * (1 - EASE.inOut(u))));
+    const w = u * u * u; // 最後だけ、load の姿勢から構えへ寄せる
+    return back.map((v, i) => v + (STANCE[i] - v) * w);
+  }
   // 動きの経過時間（ヒットストップで止まっていたぶんを引く）
   function elapsed(now) {
     const stopped = stop ? Math.min(stop.sec, Math.max(0, now - stop.at)) : 0;
@@ -177,10 +197,10 @@ export function createBatter(scene) {
   // now: 秒 / dt: 前フレームからの秒
   function update(now) {
     if (debugS != null && act) {
-      cur = toV(act.tl.at(debugS * act.tl.total));
+      cur = sample(debugS * act.tl.total);
     } else if (act) {
       const t = elapsed(now);
-      cur = toV(act.tl.at(t));
+      cur = sample(t);
       // 終わったら構えへ（load はスイングか見送りまで、そのまま保つ）
       if (t >= act.tl.total && act.kind !== 'load') { act = null; idleSince = now; }
     } else {
@@ -213,6 +233,7 @@ export function createBatter(scene) {
       if (act.kind === 'swing') {
         const rs = act.tl.startOf('reset');
         if (rs != null && elapsed(now) >= rs) return; // もう戻り始めている
+        if (act.rev) { act.start = now - rs; bank = 0; stop = null; return; } // 保持を切り上げて、逆再生の戻りを始める
       }
       begin('reset', MB.sequences.look, now);
     },

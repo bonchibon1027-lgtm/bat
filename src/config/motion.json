@@ -570,7 +570,7 @@
   },
   "contactPhase": "swing",
   "sequences": {
-   "_comment": "スイングの局面の並び（結果ごと）。swing の終わりがミート（chain：手とバットは関節の遅れぶん遅れて動き出し、ここで追いつく）。smooth の局面どうしは速さを途切れさせずにつなぐ。ヒットストップは当たりのときだけ演出側で止める",
+   "_comment": "スイングの局面の並び（結果ごと）。swing の終わりがミート（chain：手とバットは関節の遅れぶん遅れて動き出し、ここで追いつく）。smooth の局面どうしは速さを途切れさせずにつなぐ。ヒットストップは当たりのときだけ演出側で止める。reverse：振った動きをそのまま逆再生して構えへ戻す",
    "hit": [
     {
      "name": "swing",
@@ -605,9 +605,10 @@
     },
     {
      "name": "reset",
-     "duration": 0.4,
+     "duration": 0.5,
      "ease": "inOut",
-     "pose": "stance"
+     "pose": "stance",
+     "reverse": true
     }
    ],
    "perfect": [
@@ -656,9 +657,10 @@
     },
     {
      "name": "reset",
-     "duration": 0.45,
+     "duration": 0.5,
      "ease": "inOut",
-     "pose": "stance"
+     "pose": "stance",
+     "reverse": true
     }
    ],
    "foul": [
@@ -695,9 +697,10 @@
     },
     {
      "name": "reset",
-     "duration": 0.4,
+     "duration": 0.5,
      "ease": "inOut",
-     "pose": "stance"
+     "pose": "stance",
+     "reverse": true
     }
    ],
    "miss": [
@@ -734,9 +737,10 @@
     },
     {
      "name": "reset",
-     "duration": 0.45,
+     "duration": 0.5,
      "ease": "inOut",
-     "pose": "stance"
+     "pose": "stance",
+     "reverse": true
     }
    ],
    "look": [
