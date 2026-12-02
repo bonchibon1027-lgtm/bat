@@ -111,7 +111,7 @@ export function createAudio() {
       src.stop(t + fade + 0.05);
       cur = null;
     }
-    // opts：{ start, loopStart, loopEnd }（秒）。曲の途中から流す・盛り上がるところだけをくり返す
+    // opts：{ start, loopStart, loopEnd, fadeIn }（秒）。曲の途中から流す・盛り上がるところだけをくり返す
     function start(name, gainValue, opts = {}) {
       if (!ensure() || !buffers[name]) return false;
       if (cur && cur.name === name) return true;
@@ -124,7 +124,7 @@ export function createAudio() {
       const gain = ctx.createGain();
       const t = ctx.currentTime;
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(gainValue, t + fadeInSec);
+      gain.gain.linearRampToValueAtTime(gainValue, t + (opts.fadeIn ?? fadeInSec));
       src.connect(gain);
       gain.connect(ctx.destination);
       src.start(t, opts.start ?? 0);
