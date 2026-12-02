@@ -111,20 +111,23 @@ export function createAudio() {
       src.stop(t + fade + 0.05);
       cur = null;
     }
-    function start(name, gainValue) {
+    // opts：{ start, loopStart, loopEnd }（秒）。曲の途中から流す・盛り上がるところだけをくり返す
+    function start(name, gainValue, opts = {}) {
       if (!ensure() || !buffers[name]) return false;
       if (cur && cur.name === name) return true;
       stop();
       const src = ctx.createBufferSource();
       src.buffer = buffers[name];
       src.loop = true;
+      if (opts.loopStart != null) src.loopStart = opts.loopStart;
+      if (opts.loopEnd != null) src.loopEnd = opts.loopEnd;
       const gain = ctx.createGain();
       const t = ctx.currentTime;
       gain.gain.setValueAtTime(0, t);
       gain.gain.linearRampToValueAtTime(gainValue, t + fadeInSec);
       src.connect(gain);
       gain.connect(ctx.destination);
-      src.start(t);
+      src.start(t, opts.start ?? 0);
       cur = { name, src, gain, base: gainValue };
       log.push({ name: name + ' (loop)', gain: gainValue, rate: 1, at: +t.toFixed(2) });
       return true;
@@ -179,7 +182,7 @@ export function createAudio() {
     tone(type, freq, gainValue, sec) { if (ensure()) osc(type, freq, gainValue, sec); },
     startAmbience(name, g) { if (!ensure()) return false; channels(); return ambCh.start(name, g); },
     stopAmbience(fade) { if (ctx) { channels(); ambCh.stop(fade); } },
-    startBgm(name, g) { if (!ensure()) return false; channels(); return bgmCh.start(name, g); },
+    startBgm(name, g, opts) { if (!ensure()) return false; channels(); return bgmCh.start(name, g, opts); },
     stopBgm(fade) { if (ctx) { channels(); bgmCh.stop(fade); } },
     // BGM の音量を、元の mult 倍へ sec 秒で動かす
     bgmLevel(mult, sec) { if (ctx) { channels(); bgmCh.level(mult, sec); } },

@@ -62,7 +62,7 @@ export function createStoryBgm(audio, url) {
       if (!t) return;
       if (!t.file) { audio.startBgm(CONFIG.audio.bgm.file, CONFIG.audio.bgm.vol); return; }
       await preload();
-      audio.startBgm(`story_${t.file}`, t.vol);
+      audio.startBgm(`story_${t.file}`, t.vol, { start: t.start, loopStart: t.loopStart, loopEnd: t.loopEnd });
     },
   };
 }
